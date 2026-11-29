@@ -33,3 +33,7 @@ Route::view('/owner/produk', 'owner.kelola_produk')->name('owner.produk');
 // Kelola Akun Kasir (Issue #9). Data akun diambil lewat API /api/users
 // memakai Bearer token dari localStorage setelah login.
 Route::view('/owner/akun', 'owner.kelola_akun')->name('owner.akun');
+
+// Daftar & Cek Stok (Issue #25). Data tabel + kartu ringkasan diambil lewat API
+// /api/stocks dan /api/stocks/low memakai Bearer token dari localStorage.
+Route::view('/owner/stok', 'owner.daftar_stok')->name('owner.stok');

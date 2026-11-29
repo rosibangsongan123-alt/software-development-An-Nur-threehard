@@ -20,6 +20,7 @@ class ProductVariantFactory extends Factory
             'color' => fake()->randomElement(['Hitam', 'Cokelat', 'Putih']),
             'price' => fake()->numberBetween(50000, 900000),
             'stock' => fake()->numberBetween(0, 50),
+            'min_stock' => 5,
             'branch_id' => null,
             'is_active' => true,
         ];

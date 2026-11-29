@@ -25,7 +25,7 @@ class ProductVariantController extends Controller
      * GET /api/product-variants
      *
      * Query yang dikenali: per_page (1-100, default 15), product_id, branch_id,
-     * search (sku/warna/ukuran), is_active, with_inactive=1, low_stock=1 (stok <= 5).
+     * search (sku/warna/ukuran), is_active, with_inactive=1, low_stock=1 (stock <= min_stock).
      */
     public function index(Request $request): JsonResponse
     {
@@ -41,7 +41,7 @@ class ProductVariantController extends Controller
                     ->orWhere('size', 'like', $keyword)
                     ->orWhere('color', 'like', $keyword));
             })
-            ->when($request->boolean('low_stock'), fn ($query) => $query->where('stock', '<=', 5))
+            ->when($request->boolean('low_stock'), fn ($query) => $query->whereColumn('stock', '<=', 'min_stock'))
             ->when($request->filled('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
             ->when(! $request->boolean('with_inactive') && ! $request->filled('is_active'), fn ($query) => $query->where('is_active', true))
             ->orderByDesc('id')

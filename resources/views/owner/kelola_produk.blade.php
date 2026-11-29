@@ -228,6 +228,10 @@
                     <i class="bi bi-box-seam fs-5"></i>
                     <span>Kelola Produk</span>
                 </a>
+                <a href="{{ route('owner.stok') }}" class="nav-link-wf">
+                    <i class="bi bi-boxes fs-5"></i>
+                    <span>Daftar &amp; Cek Stok</span>
+                </a>
                 <a href="{{ route('owner.akun') }}" class="nav-link-wf">
                     <i class="bi bi-people-fill fs-5"></i>
                     <span>Kelola Akun</span>

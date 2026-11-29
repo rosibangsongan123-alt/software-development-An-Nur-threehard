@@ -33,6 +33,9 @@ class ProductVariantRequest extends FormRequest
             'color' => ['nullable', 'string', 'max:50'],
             'price' => [$required, 'integer', 'min:0', 'max:99999999'],
             'stock' => [$required, 'integer', 'min:0'],
+            // Issue #25: ambang stok menipis, opsional (default 5 dari migration).
+            // Tidak boleh NULL di DB, jadi kiriman kosong diabaikan (nilai lama dipakai).
+            'min_stock' => ['sometimes', 'integer', 'min:0', 'max:999999'],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -57,6 +60,9 @@ class ProductVariantRequest extends FormRequest
             'price.max' => 'Harga maksimal Rp 99.999.999.',
             'stock.integer' => 'Stok harus angka.',
             'stock.min' => 'Stok tidak boleh minus.',
+            'min_stock.integer' => 'Batas stok minimum harus angka.',
+            'min_stock.min' => 'Batas stok minimum tidak boleh minus.',
+            'min_stock.max' => 'Batas stok minimum maksimal 999.999.',
             'branch_id.exists' => 'Cabang yang dipilih tidak ditemukan.',
             'is_active.boolean' => 'Status aktif harus benar atau salah.',
         ];
@@ -74,10 +80,22 @@ class ProductVariantRequest extends FormRequest
         }
 
         // Angka dikirim sebagai string ("250000") dari form FE.
-        foreach (['product_id', 'price', 'stock', 'branch_id'] as $field) {
+        foreach (['product_id', 'price', 'stock', 'min_stock', 'branch_id'] as $field) {
             if ($this->has($field)) {
                 $value = $this->input($field);
-                $clean[$field] = ($value === null || $value === '') ? null : (int) $value;
+                if ($field === 'min_stock' && ($value === null || $value === '')) {
+                    // kolom min_stock NOT NULL: kiriman kosong dibuang supaya
+                    // nilai lama/varian tetap terpakai, tidak jadi null.
+                    $this->offsetUnset('min_stock');
+                    continue;
+                }
+                if ($value === null || $value === '') {
+                    $clean[$field] = null;
+                    continue;
+                }
+                // Bukan angka (mis. "banyak") dibiarkan apa adanya supaya rule
+                // `integer` menolak dengan 422, bukan diam-diam jadi 0.
+                $clean[$field] = is_numeric($value) ? (int) $value : $value;
             }
         }
 
