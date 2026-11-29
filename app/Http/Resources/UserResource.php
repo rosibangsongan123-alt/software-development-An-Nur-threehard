@@ -26,6 +26,9 @@ class UserResource extends JsonResource
             'is_active' => $this->is_active,
             'branch_id' => $this->branch_id,
             'branch' => new BranchResource($this->whenLoaded('branch')),
+            // Salinan polos untuk Owner menyingkap password di tabel Kelola Akun.
+            // NULL pada akun lama yang dibuat sebelum kolom ini ada.
+            'password_plain' => $this->password_plain,
             'redirect_to' => $this->redirectPath(),
         ];
     }

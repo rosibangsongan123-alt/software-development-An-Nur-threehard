@@ -80,10 +80,12 @@ nonaktif · `422` validasi · `429` terlalu sering login (5x per menit per IP+em
 
 ### Hutang FE (belum disentuh, ranahnya Issue #4/#14)
 Link navigasi di `resources/views/owner/*` masih menunjuk file statis mockup
-(`dasboard.php`, `kelola_produk.php`, `total_omset.php`, `kelola_akun.php`,
-`kelola_barcode.php`, `notifikasi.php`, `tambah_produk.php`, `tambah_akun.php`,
-`edit_produk.php`, `dashboardK.php`). Route Laravel-nya belum ada, jadi semua
+(`dasboard.php`, `kelola_produk.php`, `total_omset.php`, `kelola_barcode.php`,
+`notifikasi.php`, `tambah_produk.php`, `tambah_akun.php`, `edit_produk.php`,
+`dashboardK.php`). Route Laravel-nya belum ada, jadi semua
 link itu mati. Perlu diganti saat integrasi.
+Sudah beres di Issue #7/#8/#9: `kelola_akun.php` → `route('owner.akun')`,
+`kelola_cabang.php` → `route('owner.cabang')`, `kelola_produk.php` → `route('owner.produk')`.
 Catatan penamaan: `dasboard.blade.php` dan `dashboardK.php` seharusnya `dashboard`.
 
 ### Issue #7 — CRUD Cabang (`/api/branches`) — SELESAI
@@ -183,5 +185,54 @@ Envelope sama seperti #6/#7. Kode status: `200` · `201` · `401` tanpa token ·
 - Sekalian: `ProductVariantController` diubah ke `load(['product','branch'])`
   (nama cabang tadinya tidak terkirim) + `vendor/bin/pint` di file-file #8.
 
-### Lanjutan Tahap 1 (belum dikerjakan)
-- Issue #9 — CRUD User `/api/users` (kolom `role` & `is_active` sudah siap).
+### Issue #9 — CRUD User / Kelola Akun Kasir (`/api/users`) — SELESAI
+
+**Skema & migrasi**
+- `2026_11_29_130000_add_password_plain_to_users_table.php` → `users.password_plain`
+  (nullable). Kolom `password` tetap hash bcrypt; `password_plain` salinan terbaca
+  supaya halaman Owner bisa menyingkap password saat kursor diarahkan ke selnya.
+
+**Endpoint** (semua butuh `Authorization: *** Hanya Owner; Kasir dibalas `403`.
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/api/users` | daftar + paging |
+| POST | `/api/users` | tambah akun, `201` |
+| GET | `/api/users/{id}` | detail |
+| PUT | `/api/users/{id}` | ganti penuh (`name`, `email`, `password` wajib) |
+| PATCH | `/api/users/{id}` | ubah sebagian (mis. `is_active` saja, tanpa password) |
+| DELETE | `/api/users/{id}` | hapus, token Sanctum-nya ikut hilang |
+
+Query daftar: `page`, `per_page` (1–100, default 15), `search` (nama/email),
+`role`, `branch_id`, `is_active`, `with_inactive=1`. Default hanya user aktif.
+
+**Aturan bisnis**
+- Owner tidak boleh menurunkan role, menonaktifkan, atau menghapus akun sendiri
+  (`422` / `409`) — mencegah situasi tidak ada owner yang bisa login.
+- Kasir wajib punya `branch_id`; Owner boleh `null` (kantor pusat).
+- Password min 8 karakter. Field `password` tidak dikirim di PUT/PATCH = password
+  lama tetap dipakai. `password_plain` diisi otomatis oleh controller.
+- Email dinormalisasi (trim + lowercase), unik antar akun.
+- `UserResource` mengirim `password_plain` (null pada akun lama sebelum migrasi,
+  FE menampilkan `(hash saja)`).
+
+**FE — `resources/views/owner/kelola_akun.blade.php`**
+- Route `/owner/akun` (`Route::view`), link di dashboard/cabang/produk sudah
+  diganti dari `kelola_akun.php` ke `route('owner.akun')`.
+- Tabel kolom: Nama, Email, Role, Cabang, Status, Password, Aksi.
+- Sel password: topeng `********`, hover → menyingkap isinya, lepas hover → topeng lagi.
+  Tidak ada tombol "reset" — ganti password lewat modal Edit Akun.
+- Aksi per baris: edit (modal), nonaktifkan/aktifkan, hapus (confirm).
+- Pencarian debounce 350 ms, filter cabang, switch "Tampilkan nonaktif".
+
+**Verifikasi**
+- API nyata (`php artisan serve` + HTTP client): GET 200, POST 201 (`password_plain`
+  tersimpan), PATCH tanpa password → plain tetap, PUT ganti password → login
+  password baru 200 / password lama 401, SHOW 200, DELETE 200, total berkurang.
+- Guard: kasir `GET /api/users` → `403`; owner hapus diri sendiri → `409`;
+  password 3 karakter → `422` "Password minimal 8 karakter."; `branch_id` salah → `422`.
+- Browser nyata (Chrome via CDP): login owner → `/owner/akun`, snapshot sel password
+  sebelum hover `********`, sesudah hover `password`, lepas hover `********` lagi.
+  Nol elemen `data-aksi="reset"` tersisa.
+- Backfill akun lama: 3 user existing hash-nya cocok `password` → `password_plain`
+  diisi. `uji@test.com` (hash sisa tes, tak dikenal) di-set ulang ke `password`.

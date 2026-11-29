@@ -176,7 +176,7 @@
                     <i class="bi bi-box-seam fs-5"></i>
                     <span>Kelola Produk</span>
                 </a>
-                <a href="kelola_akun.php" class="nav-link-wf">
+                <a href="{{ route('owner.akun') }}" class="nav-link-wf">
                     <i class="bi bi-people-fill fs-5"></i>
                     <span>Kelola Akun</span>
                 </a>
