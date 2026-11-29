@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,4 +62,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::apiResource('products', ProductController::class);
     Route::apiResource('product-variants', ProductVariantController::class);
+
+    /*
+    | Issue #9 — CRUD User (Kelola Akun Kasir).
+    |   GET    /api/users          daftar (?page, ?per_page, ?search, ?role,
+    |                                     ?branch_id, ?is_active, ?with_inactive=1)
+    |   POST   /api/users          tambah akun kasir/owner
+    |   GET    /api/users/{id}     detail
+    |   PUT    /api/users/{id}     ganti penuh   (password wajib)
+    |   PATCH  /api/users/{id}     ubah sebagian (mis. nonaktifkan, ganti cabang)
+    |   DELETE /api/users/{id}     hapus
+    |
+    | Semua aksi hanya untuk Owner; kasir dibalas 403 oleh controller.
+    | Owner tidak bisa mengubah role/nonaktifkan/menghapus akun dirinya sendiri.
+    */
+    Route::apiResource('users', UserController::class);
 });

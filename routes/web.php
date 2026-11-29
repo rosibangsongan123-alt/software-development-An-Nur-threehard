@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\Route;
 | Halaman Blade (hasil slicing FE). Data halaman ini diambil lewat endpoint
 | API di routes/api.php memakai Bearer token dari POST /api/login.
 |
-| Catatan untuk FE (Issue #4/#14): link navigasi di views owner masih
-| menunjuk file statis mockup (dasboard.php, kelola_produk.php, dst) dan
-| route-nya belum ada. Ganti ke route Laravel saat integrasi.
 */
 
 // Root: langsung ke halaman login, bukan halaman bawaan Laravel.
@@ -32,3 +29,7 @@ Route::view('/owner/cabang', 'owner.kelola_cabang')->name('owner.cabang');
 // /api/products dan /api/product-variants memakai Bearer token
 // dari localStorage setelah login.
 Route::view('/owner/produk', 'owner.kelola_produk')->name('owner.produk');
+
+// Kelola Akun Kasir (Issue #9). Data akun diambil lewat API /api/users
+// memakai Bearer token dari localStorage setelah login.
+Route::view('/owner/akun', 'owner.kelola_akun')->name('owner.akun');
