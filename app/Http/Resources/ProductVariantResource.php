@@ -26,6 +26,8 @@ class ProductVariantResource extends JsonResource
             'color' => $this->color,
             'price' => $this->price,
             'stock' => $this->stock,
+            'min_stock' => $this->min_stock,
+            'is_low_stock' => $this->stock <= $this->min_stock,
             'branch_id' => $this->branch_id,
             'is_active' => $this->is_active,
             'product' => new ProductResource($this->whenLoaded('product')),

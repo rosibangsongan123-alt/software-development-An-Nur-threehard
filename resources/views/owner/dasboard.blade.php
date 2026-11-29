@@ -19,7 +19,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
     <!-- Custom Gold & White Luxury CSS -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v=<?php echo time(); ?>">
 </head>
-<body class="min-vh-100 m-0">
+<body class="min-vh-100 m-0" data-stok-url="{{ route('owner.stok') }}" data-login-url="{{ route('login') }}">
     <!-- Pembungkus utama dibuat transparan penuh agar background body terlihat -->
     <div class="w-100 min-vh-100 d-flex flex-column bg-transparent">
         
@@ -80,12 +80,55 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                 </div>
             </div>
 
+            <!-- Ringkasan Stok (Issue #25) — angka diisi dari GET /api/stocks -->
+            <div class="row g-3 mb-4" id="kartuStokDashboard">
+                <div class="col-md-4">
+                    <a href="" data-stok-link="all" class="wf-box-solid p-3 d-flex justify-content-between align-items-center text-decoration-none text-dark rounded-4 shadow-sm h-100 bg-white">
+                        <div>
+                            <small class="text-muted d-block" style="font-size: 13px;">Total Varian Aktif</small>
+                            <h4 class="mb-0 fw-bold mt-1" id="dashStokTotal">-</h4>
+                        </div>
+                        <div class="p-3 rounded-3" style="background-color: var(--gold-soft-bg); color: var(--gold-primary);">
+                            <i class="bi bi-box-seam fs-4"></i>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="" data-stok-link="menipis" class="wf-box-solid p-3 d-flex justify-content-between align-items-center text-decoration-none text-dark rounded-4 shadow-sm h-100 bg-white">
+                        <div>
+                            <small class="text-muted d-block" style="font-size: 13px;">Stok Menipis (&le; batas minimum)</small>
+                            <h4 class="mb-0 fw-bold mt-1" style="color: var(--gold-hover);" id="dashStokMenipis">-</h4>
+                        </div>
+                        <div class="p-3 rounded-3" style="background-color: #FFF8E1; color: var(--gold-hover);">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="" data-stok-link="habis" class="wf-box-solid p-3 d-flex justify-content-between align-items-center text-decoration-none text-dark rounded-4 shadow-sm h-100 bg-white">
+                        <div>
+                            <small class="text-muted d-block" style="font-size: 13px;">Stok Habis (0)</small>
+                            <h4 class="mb-0 fw-bold mt-1 text-danger" id="dashStokHabis">-</h4>
+                        </div>
+                        <div class="p-3 rounded-3 bg-danger-subtle text-danger">
+                            <i class="bi bi-x-octagon fs-4"></i>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
             <!-- Menu Kelola Owner (4 Kotak Rapi) -->
             <div class="row g-3 mb-4">
                 <div class="col-6 col-md-4 col-lg">
                     <a href="{{ route('owner.produk') }}" class="wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center shadow-sm h-100 text-decoration-none text-dark bg-white" style="min-height: 130px;">
                         <i class="bi bi-box-seam fs-1 mb-2" style="color: var(--gold-primary);"></i>
                         <span class="fw-bold" style="font-size: 14px;">Kelola Produk</span>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4 col-lg">
+                    <a href="{{ route('owner.stok') }}" class="wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center shadow-sm h-100 text-decoration-none text-dark bg-white" style="min-height: 130px;">
+                        <i class="bi bi-boxes fs-1 mb-2" style="color: var(--gold-primary);"></i>
+                        <span class="fw-bold" style="font-size: 14px;">Daftar &amp; Cek Stok</span>
                     </a>
                 </div>
                 <div class="col-6 col-md-4 col-lg">
@@ -205,5 +248,47 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
     </div>
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Issue #25 — kartu ringkasan stok di dashboard.
+        // Angka diambil dari GET /api/stocks (ringkasan server), bukan hardcoded.
+        // URL Blade lewat data-* di <body> supaya linter editor tidak marah
+        // (VS Code tidak mengenali sintaks Blade di dalam <script>).
+        (function () {
+            const STOK_URL = document.body.dataset.stokUrl;
+            const LOGIN_URL = document.body.dataset.loginUrl;
+
+            // Kartu bisa diklik: bawa ke halaman stok dengan filter status.
+            document.querySelectorAll('[data-stok-link]').forEach(function (el) {
+                const s = el.getAttribute('data-stok-link');
+                el.href = s === 'all' ? STOK_URL : STOK_URL + '?status=' + s;
+            });
+
+            const token = localStorage.getItem('annur_token');
+            if (!token) {
+                window.location.href = LOGIN_URL;
+                return;
+            }
+
+            fetch('/api/stocks?per_page=1', {
+                headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+            }).then(function (res) {
+                if (res.status === 401) {
+                    localStorage.removeItem('annur_token');
+                    localStorage.removeItem('annur_user');
+                    window.location.href = LOGIN_URL;
+                    return null;
+                }
+                return res.json();
+            }).then(function (hasil) {
+                if (!hasil) return;
+                const s = hasil.data.summary;
+                document.getElementById('dashStokTotal').textContent = s.total_item + ' Varian';
+                document.getElementById('dashStokMenipis').textContent = s.low_stock_count + ' Varian';
+                document.getElementById('dashStokHabis').textContent = s.out_of_stock_count + ' Varian';
+            }).catch(function () {
+                // API mati / jaringan bermasalah: kartu tetap menampilkan "-"
+            });
+        })();
+    </script>
 </body>
 </html>

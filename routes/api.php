@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
+use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,6 +63,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::apiResource('products', ProductController::class);
     Route::apiResource('product-variants', ProductVariantController::class);
+
+    /*
+    | Issue #25 — Stok & Low Stock API.
+    |   GET /api/stocks                 daftar stok per varian (?low_stock=1, ?branch_id,
+    |                                            ?product_id, ?search, ?per_page,
+    |                                            ?is_active, ?with_inactive=1)
+    |   GET /api/stocks/low             shortcut: hanya stok menipis (sama dengan ?low_stock=1)
+    |
+    | Aturan peringatan stok menipis: stock <= min_stock (ambang disimpan per varian, default 5).
+    | Response ikut membawa ringkasan: total_item, total_stock, low_stock_count.
+    | Hanya membaca data, jadi Kasir maupun Owner boleh memanggil.
+    */
+    Route::get('/stocks', [StockController::class, 'index'])->name('api.stocks.index');
+    Route::get('/stocks/low', [StockController::class, 'low'])->name('api.stocks.low');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
