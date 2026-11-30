@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\StockResource;
 use App\Models\ProductVariant;
+use App\Models\StockMutation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -98,6 +99,10 @@ class StockController extends Controller
                     'total_stock' => (int) $base()->sum('stock'),
                     'low_stock_count' => $base()->whereColumn('stock', '<=', 'min_stock')->count(),
                     'out_of_stock_count' => $base()->where('stock', 0)->count(),
+                    // Total unit yang pernah dicatat keluar/masuk (Issue #26;
+                    // masuk selalu 0 sampai Issue #27 punya endpoint sendiri).
+                    'total_keluar' => (int) StockMutation::where('type', StockMutation::TYPE_OUT)->sum('quantity'),
+                    'total_masuk' => (int) StockMutation::where('type', StockMutation::TYPE_IN)->sum('quantity'),
                 ],
             ],
         ], 200);

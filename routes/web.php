@@ -37,3 +37,12 @@ Route::view('/owner/akun', 'owner.kelola_akun')->name('owner.akun');
 // Daftar & Cek Stok (Issue #25). Data tabel + kartu ringkasan diambil lewat API
 // /api/stocks dan /api/stocks/low memakai Bearer token dari localStorage.
 Route::view('/owner/stok', 'owner.daftar_stok')->name('owner.stok');
+
+// Stok Keluar (Issue #26). Form POST ke /api/stock-mutations/out dan riwayat
+// diambil dari GET /api/stock-mutations/out, keduanya memakai Bearer token
+// dari localStorage.
+Route::view('/owner/stok-keluar', 'owner.stok_keluar')->name('owner.stok-keluar');
+
+// Alias URL lama (mock FE dulu pakai stok_keluar.php) supaya bookmark/link
+// lama tidak blank -> diarahkan ke halaman Blade di atas.
+Route::redirect('/owner/stok_keluar.php', '/owner/stok-keluar');
