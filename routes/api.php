@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
+use App\Http\Controllers\Api\StockMutationController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +78,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::get('/stocks', [StockController::class, 'index'])->name('api.stocks.index');
     Route::get('/stocks/low', [StockController::class, 'low'])->name('api.stocks.low');
+
+    /*
+    | Issue #26 — Stok Keluar API.
+    |   POST /api/stock-mutations/out   catat pengurangan stok (rusak/hilang/retur/sample)
+    |
+    | Body: varian_id (atau product_variant_id), alasan (atau reason),
+    |       jumlah (atau quantity), keterangan (WAJIB), tanggal (opsional, default hari ini).
+    | Efek: menulis stock_mutations + mengurangi product_variants.stock dalam satu
+    | transaksi. Jumlah tidak boleh melebihi stok tersedia (dibalas 422).
+    | Hanya Owner; kasir dibalas 403.
+    */
+    Route::post('/stock-mutations/out', [StockMutationController::class, 'out'])->name('api.stock-mutations.out');
+    Route::get('/stock-mutations/out', [StockMutationController::class, 'indexOut'])->name('api.stock-mutations.out.index');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).

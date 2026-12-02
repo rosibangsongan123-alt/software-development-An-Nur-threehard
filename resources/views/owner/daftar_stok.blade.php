@@ -34,7 +34,7 @@
             <a href="stok_masuk.php" class="btn wf-btn-dark px-3 py-2">
                 <i class="bi bi-plus-circle me-1"></i> Stok Masuk
             </a>
-            <a href="stok_keluar.php" class="btn wf-btn-light px-3 py-2">
+            <a href="{{ route('owner.stok-keluar') }}" class="btn wf-btn-light px-3 py-2">
                 <i class="bi bi-dash-circle me-1"></i> Stok Keluar
             </a>
         </div>
@@ -74,6 +74,32 @@
                     </div>
                     <div class="p-3 rounded-3 bg-danger-subtle text-danger">
                         <i class="bi bi-x-octagon fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Barang Keluar / Masuk (dari stock_mutations, Issue #26) -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="wf-box-solid p-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <small style="color: var(--text-muted);">Total Barang Keluar</small>
+                        <h4 class="mb-0 fw-bold mt-1 text-danger" id="cardTotalKeluar">-</h4>
+                    </div>
+                    <div class="p-3 rounded-3 bg-danger-subtle text-danger">
+                        <i class="bi bi-box-arrow-up fs-4"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="wf-box-solid p-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <small style="color: var(--text-muted);">Total Barang Masuk</small>
+                        <h4 class="mb-0 fw-bold mt-1" style="color: #2E7D32;" id="cardTotalMasuk">-</h4>
+                    </div>
+                    <div class="p-3 rounded-3" style="background-color: #E8F5E9; color: #2E7D32;">
+                        <i class="bi bi-box-arrow-in-down fs-4"></i>
                     </div>
                 </div>
             </div>
@@ -145,7 +171,7 @@
         <hr style="border-color: var(--gold-border);">
         <a href="{{ route('owner.stok') }}" class="nav-link-wf active"><i class="bi bi-boxes"></i> Daftar & Cek Stok</a>
         <a href="stok_masuk.php" class="nav-link-wf"><i class="bi bi-box-arrow-in-down"></i> Stok Masuk</a>
-        <a href="stok_keluar.php" class="nav-link-wf"><i class="bi bi-box-arrow-up"></i> Stok Keluar</a>
+        <a href="{{ route('owner.stok-keluar') }}" class="nav-link-wf"><i class="bi bi-box-arrow-up"></i> Stok Keluar</a>
         <a href="stok_opname.php" class="nav-link-wf"><i class="bi bi-clipboard-check"></i> Stok Opname & Mutasi</a>
     </div>
 </div>
@@ -186,6 +212,8 @@
         document.getElementById('cardTotalVarian').textContent = summary.total_item + ' Varian';
         document.getElementById('cardMenipis').textContent = summary.low_stock_count + ' Varian';
         document.getElementById('cardHabis').textContent = summary.out_of_stock_count + ' Varian';
+        document.getElementById('cardTotalKeluar').textContent = (summary.total_keluar ?? 0) + ' Unit';
+        document.getElementById('cardTotalMasuk').textContent = (summary.total_masuk ?? 0) + ' Unit';
     }
 
     function renderTabel() {
@@ -209,7 +237,7 @@
             const aksi = item.status === 'habis'
                 ? '<a href="stok_masuk.php" class="btn btn-sm wf-btn-dark" title="Restock"><i class="bi bi-plus-circle me-1"></i>Restock</a>'
                 : '<a href="stok_masuk.php" class="btn btn-sm wf-btn-light me-1" title="Tambah Stok"><i class="bi bi-plus"></i></a>'
-                  + '<a href="stok_keluar.php" class="btn btn-sm wf-btn-light" title="Kurangi Stok"><i class="bi bi-dash"></i></a>';
+                  + '<a href="/owner/stok-keluar" class="btn btn-sm wf-btn-light" title="Kurangi Stok"><i class="bi bi-dash"></i></a>';
 
             const gayaWarna = item.status === 'menipis' ? ' style="color: var(--gold-hover);"' : '';
 
