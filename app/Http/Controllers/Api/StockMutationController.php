@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Stock\StockInRequest;
 use App\Http\Requests\Stock\StockOutRequest;
 use App\Models\ProductVariant;
 use App\Models\StockMutation;
@@ -13,19 +14,26 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Stok Keluar API (Issue #26) — POST /api/stock-mutations/out.
+ * Mutasi stok: Stok Keluar API (Issue #26) dan Stok Masuk API (Issue #27).
  *
- * Mencatat pengurangan stok (barang rusak, hilang, retur supplier, sample) ke
- * tabel stock_mutations sekaligus mengurangi product_variants.stock. Dua-duanya
- * ada dalam satu DB::transaction supaya tidak pernah muncul catatan keluar
- * tanpa pengurangan stok, atau sebaliknya.
+ * POST /api/stock-mutations/out  -> mencatat pengurangan stok (rusak, hilang,
+ * retur supplier, sample) ke tabel stock_mutations sekaligus mengurangi
+ * product_variants.stock.
+ * POST /api/stock-mutations/in   -> mencatat penambahan stok (barang datang dari
+ * supplier / hasil produksi / retur pelanggan) ke tabel yang sama sekaligus
+ * MENAMBAH product_variants.stock secara otomatis.
+ *
+ * Dua-duanya ada dalam satu DB::transaction supaya tidak pernah muncul catatan
+ * tanpa perubahan stok, atau sebaliknya.
  *
  * Aturan:
  * - Butuh Bearer token (auth:sanctum) dan hanya Owner yang boleh mencatat
  *   (konsisten dengan endpoint tulis lain di Issue #8/#9).
- * - keterangan (alasan detail) WAJIB diisi — inti permintaan Issue #26.
- * - jumlah harus 1..stok tersedia; stok tidak boleh jadi minus, jadi bila
- *   jumlah > stock sisa, dibalas 422 dengan pesan yang jelas.
+ * - Keluar: keterangan (alasan detail) WAJIB diisi — inti permintaan Issue #26.
+ *   Masuk: supplier & catatan opsional — inti permintaan Issue #27 hanya
+ *   "penambahan stok otomatis".
+ * - jumlah harus 1..999999; untuk keluar jumlah tidak boleh melebihi stok sisa
+ *   (stok tidak boleh minus), dibalas 422 dengan stok tak tersentuh.
  */
 class StockMutationController extends Controller
 {
@@ -70,7 +78,7 @@ class StockMutationController extends Controller
      */
     public function out(StockOutRequest $request): JsonResponse
     {
-        $forbidden = $this->denyNonOwner();
+        $forbidden = $this->denyNonOwner('mencatat stok keluar');
         if ($forbidden !== null) {
             return $forbidden;
         }
@@ -118,6 +126,89 @@ class StockMutationController extends Controller
     }
 
     /**
+     * GET /api/stock-mutations/in
+     *
+     * Riwayat stok masuk terbaru untuk panel "Riwayat Stok Masuk Terbaru" di view
+     * owner/stok_masuk. Query: ?per_page (1-100, default 10), ?branch_id,
+     * ?product_variant_id, ?supplier (cocok sebagian nama).
+     */
+    public function indexIn(Request $request): JsonResponse
+    {
+        $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
+
+        $paginator = StockMutation::query()
+            ->where('type', StockMutation::TYPE_IN)
+            ->with(['variant.product', 'branch', 'user'])
+            ->when($request->filled('branch_id'), fn ($q) => $q->where('branch_id', (int) $request->query('branch_id')))
+            ->when($request->filled('product_variant_id'), fn ($q) => $q->where('product_variant_id', (int) $request->query('product_variant_id')))
+            ->when($request->filled('supplier'), fn ($q) => $q->where('supplier', 'like', '%'.((string) $request->query('supplier')).'%'))
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Riwayat stok masuk berhasil diambil.',
+            'data' => [
+                'mutations' => $paginator->getCollection()->map(fn (StockMutation $m) => $this->payload($m))->all(),
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                ],
+            ],
+        ], 200);
+    }
+
+    /**
+     * POST /api/stock-mutations/in
+     *
+     * Mencatat barang datang dan MENAMBAH stok varian secara otomatis (Issue #27).
+     */
+    public function in(StockInRequest $request): JsonResponse
+    {
+        $forbidden = $this->denyNonOwner('mencatat stok masuk');
+        if ($forbidden !== null) {
+            return $forbidden;
+        }
+
+        $data = $request->validated();
+        $jumlah = (int) $data['jumlah'];
+
+        $mutation = DB::transaction(function () use ($request, $data, $jumlah): StockMutation {
+            /** @var ProductVariant $variant */
+            $variant = ProductVariant::query()->lockForUpdate()->findOrFail((int) $data['varian_id']);
+
+            // Tambah stok sumber kebenaran (product_variants.stock).
+            $variant->increment('stock', $jumlah);
+
+            return StockMutation::create([
+                'type' => StockMutation::TYPE_IN,
+                'product_variant_id' => $variant->id,
+                'branch_id' => $variant->branch_id,
+                'quantity' => $jumlah,
+                'reason' => StockMutation::IN_REASON,
+                'supplier' => $data['supplier'] ?? null,
+                // Kolom keterangan NOT NULL: catatan masuk bersifat opsional, jadi
+                // diisi teks netral bila FE tidak mengirim apa-apa.
+                'keterangan' => $data['catatan'] ?? ('Stok masuk '.$jumlah.' unit'.
+                    (isset($data['supplier']) ? ' dari '.$data['supplier'] : '')),
+                'occurred_at' => $data['tanggal'],
+                'user_id' => $request->user()?->id,
+            ]);
+        });
+
+        $mutation->load(['variant.product', 'branch', 'user']);
+
+        return $this->success(
+            message: 'Stok masuk berhasil dicatat.',
+            data: ['mutation' => $this->payload($mutation), 'stock_sekarang' => $mutation->variant?->stock],
+            status: 201,
+        );
+    }
+
+    /**
      * Bentuk JSON satu catatan mutasi (sama rata dengan response StockResource).
      *
      * @return array<string, mixed>
@@ -136,6 +227,7 @@ class StockMutationController extends Controller
             'quantity' => $mutation->quantity,
             'alasan' => $mutation->reason,
             'alasan_label' => StockMutation::REASON_LABELS[$mutation->reason] ?? $mutation->reason,
+            'supplier' => $mutation->supplier,
             'keterangan' => $mutation->keterangan,
             'tanggal' => $mutation->occurred_at?->format('Y-m-d'),
             'user_id' => $mutation->user_id,
@@ -144,7 +236,7 @@ class StockMutationController extends Controller
         ];
     }
 
-    private function denyNonOwner(): ?JsonResponse
+    private function denyNonOwner(string $aksi = 'mencatat stok keluar'): ?JsonResponse
     {
         $user = request()->user();
 
@@ -153,7 +245,7 @@ class StockMutationController extends Controller
         }
 
         return $this->error(
-            message: 'Hanya Owner yang boleh mencatat stok keluar.',
+            message: 'Hanya Owner yang boleh '.$aksi.'.',
             errors: ['role' => ['Akses ditolak.']],
             status: 403,
         );
