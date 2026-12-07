@@ -46,3 +46,21 @@ Route::view('/owner/stok-keluar', 'owner.stok_keluar')->name('owner.stok-keluar'
 // Alias URL lama (mock FE dulu pakai stok_keluar.php) supaya bookmark/link
 // lama tidak blank -> diarahkan ke halaman Blade di atas.
 Route::redirect('/owner/stok_keluar.php', '/owner/stok-keluar');
+
+// Stok Masuk (Issue #27). Form POST ke /api/stock-mutations/in (stok varian
+// bertambah otomatis) dan riwayat diambil dari GET /api/stock-mutations/in,
+// keduanya memakai Bearer token dari localStorage.
+Route::view('/owner/stok-masuk', 'owner.stok_masuk')->name('owner.stok-masuk');
+
+// Alias URL lama (mock FE dulu pakai stok_masuk.php) supaya link di
+// daftar_stok.blade.php dan bookmark lama tidak blank.
+Route::redirect('/owner/stok_masuk.php', '/owner/stok-masuk');
+
+// Stok Opname & Riwayat Mutasi (Issue #28). Form opname + riwayat diambil
+// lewat API /api/stock-opname dan /api/stock-mutations memakai Bearer token
+// dari localStorage setelah login.
+Route::view('/owner/stok-opname', 'owner.stok_opname')->name('owner.stok-opname');
+
+// Alias URL lama (mock FE pakai stok_opname.php) supaya link di
+// daftar_stok.blade.php tidak blank.
+Route::redirect('/owner/stok_opname.php', '/owner/stok-opname');
