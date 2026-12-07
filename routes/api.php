@@ -109,6 +109,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/stock-mutations/in', [StockMutationController::class, 'indexIn'])->name('api.stock-mutations.in.index');
 
     /*
+    | Issue #28 — Stok Opname & Riwayat Mutasi API.
+    |   POST /api/stock-opname   catat selisih stok fisik vs sistem per varian
+    |   GET  /api/stock-mutations riwayat seluruh mutasi (masuk, keluar, opname)
+    |
+    | Body POST /api/stock-opname: { tanggal?, items: [{ varian_id, stok_fisik,
+    | catatan? }] }. Stok varian disesuaikan dengan stok fisik dalam satu
+    | transaksi per varian. Hanya Owner.
+    */
+    Route::post('/stock-opname', [StockMutationController::class, 'opname'])->name('api.stock-opname');
+    Route::get('/stock-mutations', [StockMutationController::class, 'index'])->name('api.stock-mutations');
+
+    /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
     |   GET    /api/users          daftar (?page, ?per_page, ?search, ?role,
     |                                     ?branch_id, ?is_active, ?with_inactive=1)

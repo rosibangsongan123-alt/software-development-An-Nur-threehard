@@ -7,17 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Catatan pergerakan stok (Issue #26 — stok keluar, Issue #27 — stok masuk).
+ * Catatan pergerakan stok (Issue #26 — stok keluar, Issue #27 — stok masuk,
+ * Issue #28 — stok opname).
  *
- * quantity selalu positif; arah (keluar/masuk) dibaca dari kolom $type.
- * Stok tersisa tidak disimpan di sini, hanya di product_variants.stock.
+ * quantity selalu positif untuk tipe in/out; untuk tipe opname berisi
+ * selisih stok fisik vs sistem (bisa negatif) sehingga arah perubahannya
+ * diketahui dari tanda nilainya. Stok tersisa tidak disimpan di sini, hanya
+ * di product_variants.stock.
  *
  * @property int $id
- * @property string $type            out | in
+ * @property string $type            out | in | opname
  * @property int $product_variant_id
  * @property int|null $branch_id
- * @property int $quantity
- * @property string $reason          rusak | hilang | retur | sample | masuk
+ * @property int $quantity           positif untuk in/out, signed selisih untuk opname
+ * @property string $reason          rusak | hilang | retur | sample | masuk | opname
  * @property string|null $supplier   nama supplier / nomor PO (stok masuk, Issue #27)
  * @property string $keterangan      alasan detail (wajib untuk stok keluar)
  * @property string $occurred_at     tanggal kejadian (Y-m-d)
@@ -28,6 +31,7 @@ class StockMutation extends Model
 {
     public const TYPE_OUT = 'out';
     public const TYPE_IN = 'in';
+    public const TYPE_OPNAME = 'opname';
 
     /** Alasan yang dikenali untuk stok keluar (dropdown FE stok_keluar). */
     public const OUT_REASONS = ['rusak', 'hilang', 'retur', 'sample'];
@@ -39,6 +43,16 @@ class StockMutation extends Model
      */
     public const IN_REASON = 'masuk';
 
+    /** Alasan baku untuk stok opname (Issue #28). */
+    public const OPNAME_REASON = 'opname';
+
+    /** Label jenis mutasi untuk badge riwayat FE (view owner/stok_opname). */
+    public const TYPE_LABELS = [
+        self::TYPE_IN => 'Stok Masuk',
+        self::TYPE_OUT => 'Stok Keluar',
+        self::TYPE_OPNAME => 'Stok Opname',
+    ];
+
     /** Label badge FE per alasan (view owner/stok_keluar & owner/stok_masuk). */
     public const REASON_LABELS = [
         'rusak' => 'Barang Rusak / Cacat',
@@ -46,6 +60,7 @@ class StockMutation extends Model
         'retur' => 'Retur ke Supplier',
         'sample' => 'Display / Sample Toko',
         'masuk' => 'Stok Masuk',
+        'opname' => 'Stok Opname',
     ];
 
     protected function casts(): array
