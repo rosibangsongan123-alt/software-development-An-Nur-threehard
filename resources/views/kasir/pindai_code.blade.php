@@ -182,14 +182,24 @@
             const tombol = document.getElementById('btnMasukkan');
             tombol.onclick = function () {
                 const keranjang = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
-                keranjang.push({
-                    product_id: data.product.id,
-                    variant_id: v.id,
-                    sku: v.sku,
-                    name: data.product.name + ' (' + (v.size || '-') + ' / ' + (v.color || '-') + ')',
-                    price: Number(v.price || 0),
-                    qty: 1,
-                });
+
+                // Produk yang sama discan 2x/3x -> tambah jumlah, bukan baris baru,
+                // supaya halaman pembayaran tidak menampilkan item kembar.
+                const sudah = keranjang.find(function (item) { return item.variant_id === v.id; });
+
+                if (sudah) {
+                    sudah.qty = (sudah.qty || 1) + 1;
+                } else {
+                    keranjang.push({
+                        product_id: data.product.id,
+                        variant_id: v.id,
+                        sku: v.sku,
+                        name: data.product.name + ' (' + (v.size || '-') + ' / ' + (v.color || '-') + ')',
+                        price: Number(v.price || 0),
+                        qty: 1,
+                    });
+                }
+
                 localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
                 window.location.href = URL_PEMBAYARAN;
             };
