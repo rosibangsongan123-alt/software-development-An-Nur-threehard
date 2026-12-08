@@ -236,3 +236,88 @@ Query daftar: `page`, `per_page` (1–100, default 15), `search` (nama/email),
   Nol elemen `data-aksi="reset"` tersisa.
 - Backfill akun lama: 3 user existing hash-nya cocok `password` → `password_plain`
   diisi. `uji@test.com` (hash sisa tes, tak dikenal) di-set ulang ke `password`.
+
+### Issue #43 — Draf Transaksi API (`/api/transaction-drafts`) — SELESAI
+
+**Tujuan**: menyimpan transaksi tertunda — keranjang kasir disimpan dulu, stok
+BELUM dipotong, dan bisa dimuat kembali untuk dibayar atau dihapus.
+
+**Skema & migrasi**
+- `2026_12_08_100000_create_transaction_drafts_table.php` → tabel
+  `transaction_drafts`: `name`, `user_id` (FK `users`, nullOnDelete),
+  `branch_id` (FK `branches`, nullOnDelete), `items` (JSON snapshot keranjang),
+  `jumlah_unit`, `total`, `metode_bayar` (default `tunai`), `catatan`, timestamps.
+  Index `[user_id, created_at]` untuk daftar cepat per kasir.
+- Model baru `app/Models/TransactionDraft.php` (relasi `user`, `branch`,
+  cast `items` → array, konstanta `METHODS = tunai|transfer|qris`).
+
+**Endpoint** (semua butuh `Authorization: Bearer *** di grup `auth:sanctum`)
+
+| Method | Path | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/api/transaction-drafts` | Owner & Kasir | daftar draf + paging; Kasir hanya miliknya, Owner semua |
+| POST | `/api/transaction-drafts` | Owner & Kasir | simpan keranjang jadi draf, `201` |
+| DELETE | `/api/transaction-drafts/{id}` | Owner & Kasir | hapus draf; Kasir hanya draf miliknya (`403` bila milik orang lain) |
+
+Query daftar: `page`, `per_page` (1–100, default 15), `search` (nama/catatan),
+`user_id` (khusus Owner), `branch_id`. Response ikut membawa `meta` +
+`ringkasan { total_draf, total_nilai }`.
+
+Body POST (sama bentuknya dengan `/api/checkout` #42):
+
+```json
+{ "name": "Pelanggan Anonim",
+  "items": [ { "varian_id": 2, "jumlah": 2 } ],
+  "metode_bayar": "qris", "catatan": "opsional" }
+```
+
+`varian_id` boleh alias (`variant_id` / `product_variant_id`), `jumlah` boleh
+`qty` / `quantity`; duplikat varian digabung jumlahnya. `name` kosong →
+server memberi nama default `Draf dd/MM/yyyy HH:mm`.
+
+Kode status: `200` sukses · `201` tersimpan · `401` tanpa token ·
+`403` Kasir menghapus draf kasir lain · `404` id tidak ada · `422` validasi.
+
+**Aturan bisnis**
+- Menyimpan draf **tidak** menyentuh `product_variants.stock` dan **tidak**
+  menulis `stock_mutations` — hanya baris di `transaction_drafts`.
+- `total` / `subtotal` dihitung dari `product_variants.price` di server, bukan
+  dari body request (harga selundupan dari browser diabaikan).
+- Nama/SKU/ukuran/warna/harga difoto ke kolom `items` saat draf dibuat, jadi
+  daftar draf tetap terbaca walau katalog berubah kemudian.
+- Pemotongan stok tetap urusan `POST /api/checkout` (#42) saat draf dibayar.
+
+**UI — `resources/views/kasir/kasir.blade.php` (halaman Pembayaran)**
+- Tombol **SIMPAN DRAFT** (sebelumnya statis) + input "Nama draf (opsional)" →
+  `POST /api/transaction-drafts` dari isi keranjang localStorage
+  (`annur_keranjang`) + metode bayar terpilih.
+- Panel baru **Draf Transaksi Tertunda** di bawah keranjang: daftar kartu per
+  draf (nama, id, unit, metode, tanggal, kasir, total, rincian item) + tombol
+  refresh, pakai `GET /api/transaction-drafts?per_page=20`.
+- Tombol **MUAT KE KERANJANG** menimpa `annur_keranjang` dengan isi draf lalu
+  reload (confirm bila keranjang belum kosong); **HAPUS** memanggil
+  `DELETE /api/transaction-drafts/{id}` (confirm).
+- Draf yang dimuat lalu dibayar ikut dihapus otomatis oleh blok sukses
+  `bayar()` (via `annur_draft_dipakai`), supaya tidak tertinggal sebagai
+  "tertunda".
+- Tombol `-` di keranjang: qty >1 → turunkan; qty 1 → item dihapus dari
+  keranjang (semua baris mentah varian yang sama ikut dibuang), lalu reload.
+
+**Verifikasi**
+- `tests/Feature/Api/TransactionDraftApiTest.php` → 12 test, 69 assertion, hijau.
+  `php artisan test --filter=TransactionDraftApiTest`
+- HTTP nyata (`php artisan serve` + curl, akun seed): POST `201` (total
+  `500000` = 2 × harga DB 250000), stok varian tetap `24` dan
+  `stock_mutations` tidak bertambah, GET `200` (Owner lihat 2 draf, Kasir
+  hanya 1 miliknya), DELETE draf kasir lain oleh kasir `403`, DELETE draf
+  sendiri `200`, DELETE ulang `404`, tanpa token `401`, `items: []` `422`.
+- UI: `GET /kasir/pembayaran` `200`, tanpa exception Blade; markup memuat
+  `SIMPAN DRAFT`, `Draf Transaksi Tertunda`, `MUAT KE KERANJANG`, dan
+  `api/transaction-drafts`; skrip inline lolos `node --check`.
+
+**Catatan suite**
+`php artisan test` penuh: 81/83 hijau. Dua kegagalan sudah ada SEBELUM issue ini
+(dicek di worktree bersih `HEAD`): `AuthApiTest::test_login_...` (asertif
+"password tidak terbawa response" kalah oleh kolom `password_plain` dari Issue #9)
+dan `ExampleTest` (route `/` kini redirect `302` ke `/login`). Keduanya ranah
+issue #6/#9, bukan #43.
