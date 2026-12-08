@@ -1,0 +1,228 @@
+<?php
+// Halaman Dashboard - Toko Sepatu An-Nur
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Toko Sepatu AN-NUR</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom Gold & White Luxury CSS -->
+    <link rel="stylesheet" href="../style.css?v=<?php echo time(); ?>">
+</head>
+<body class="min-vh-100 m-0">
+    <!-- Pembungkus utama diubah agar transparan penuh dan melebar maksimal -->
+    <div class="w-100 min-vh-100 d-flex flex-column bg-transparent">
+        
+        <!-- HEADER -->
+        <header class="app-header d-flex justify-content-between align-items-center px-3 py-2 border-bottom sticky-top" style="background-color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);">
+            <div class="d-flex align-items-center gap-3">
+                <button class="wf-btn-light p-0 d-flex align-items-center justify-content-center shadow-sm" 
+                        type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu"
+                        style="width: 42px; height: 42px;">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 44px; height: 44px;">
+                        <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                    </div>
+                    <div class="lh-xs">
+                        <span class="text-uppercase fw-semibold text-muted d-block" style="font-size: 10px; letter-spacing: 1px;">Toko Sepatu</span>
+                        <strong class="fw-bold text-dark" style="font-size: 20px; letter-spacing: -0.5px;">AN-NUR</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button class="wf-btn-light position-relative p-0 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                    <i class="bi bi-bell fs-5"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                </button>
+                <div class="vr mx-1 my-auto" style="height: 24px;"></div>
+                <button class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
+                    <i class="bi bi-person-fill fs-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="content-wrapper flex-grow-1 p-3 p-md-4 container-fluid" style="max-width: 1400px;">
+            <!-- Header Judul Kasir -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1" style="font-size: 26px; color: var(--text-dark);">Kasir Overview</h2>
+                    <p class="text-muted mb-0 small"><i class="bi bi-calendar3 me-1"></i> Hari ini: <strong><?php echo date('d M Y'); ?></strong></p>
+                </div>
+                <span class="badge px-3 py-2 rounded-pill border shadow-sm" style="background-color: var(--gold-soft-bg); border-color: var(--gold-border) !important; color: var(--gold-hover);">
+                    <i class="bi bi-circle-fill fs-6 text-success me-1" style="font-size: 8px !important;"></i> Sesi Kasir Aktif
+                </span>
+            </div>
+
+            <!-- Grid Ringkasan (2 Kolom Utama) -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <div class="wf-box-solid p-4 h-100 d-flex flex-column justify-content-between bg-white shadow-sm">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="text-muted fw-semibold" style="font-size: 13px;">Penjualan Saya Hari Ini</span>
+                            <div class="p-2 rounded-circle" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
+                                <i class="bi bi-wallet2 text-warning fs-5"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold mb-1" style="font-size: 28px; color: var(--text-dark);">Rp 1.850.000</h3>
+                            <span class="text-success small fw-semibold"><i class="bi bi-arrow-up-right"></i> +12% dari kemarin</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="wf-box-solid p-4 h-100 d-flex flex-column justify-content-between bg-white shadow-sm">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="text-muted fw-semibold" style="font-size: 13px;">Total Transaksi</span>
+                            <div class="p-2 rounded-circle" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
+                                <i class="bi bi-receipt text-warning fs-5"></i>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-baseline gap-3">
+                            <h3 class="fw-bold mb-0" style="font-size: 28px; color: var(--text-dark);">14</h3>
+                            <span class="badge rounded-pill px-3 py-1 text-dark" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border); font-size: 12px;">+2 Baru</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Tombol Aksi Utama (4 Kolom) -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <a href="laporan_penjualan.php" class="action-card wf-btn-dark p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
+                        <i class="bi bi-pie-chart-fill fs-1 mb-2 text-white"></i>
+                        <span class="fw-bold text-white" style="font-size: 14px;">Laporan Penjualan</span>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="pindai_code.php" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
+                        <i class="bi bi-qr-code-scan fs-1 mb-2" style="color: var(--gold-primary);"></i>
+                        <span class="fw-bold" style="font-size: 14px;">Pindai Barcode</span>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="halproduk.php" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
+                        <i class="bi bi-box-seam fs-1 mb-2" style="color: var(--gold-primary);"></i>
+                        <span class="fw-bold" style="font-size: 14px;">Cek Stok Barang</span>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="tutup_kasir.php" class="action-card wf-btn-danger-custom p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
+                        <i class="bi bi-shield-lock-fill fs-1 mb-2 text-white"></i>
+                        <span class="fw-bold text-white" style="font-size: 14px;">Tutup Kasir Harian</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Grafik Penjualan (7 Hari Terakhir) -->
+            <div class="wf-box-solid p-4 mb-3 bg-white shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="fw-bold d-block" style="font-size: 16px;">Grafik Penjualan</span>
+                        <small class="text-muted">7 Hari Terakhir</small>
+                    </div>
+                    <span class="badge rounded-pill bg-light text-dark border" style="font-size: 12px; border-color: var(--gold-border) !important;">Minggu Ini</span>
+                </div>
+                
+                <div class="chart-bar-container">
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 55%;" data-bs-toggle="tooltip" title="Senin: 11 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sen</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 70%;" data-bs-toggle="tooltip" title="Selasa: 14 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sel</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 85%;" data-bs-toggle="tooltip" title="Rabu: 17 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Rab</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 60%;" data-bs-toggle="tooltip" title="Kamis: 12 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Kam</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 45%;" data-bs-toggle="tooltip" title="Jumat: 9 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Jum</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 95%;" data-bs-toggle="tooltip" title="Sabtu: 20 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sab</small>
+                    </div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="height: 65%;" data-bs-toggle="tooltip" title="Minggu: 13 Transaksi"></div>
+                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Min</small>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- OFFCANVAS SIDEBAR -->
+    <div class="offcanvas offcanvas-start offcanvas-sidebar" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+        <div class="offcanvas-header border-bottom px-4 py-3" style="border-color: var(--gold-border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 40px; height: 40px;">
+                    <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                </div>
+                <h5 class="offcanvas-title fw-bold mb-0 text-dark" id="sidebarMenuLabel" style="font-size: 18px; letter-spacing: 0.5px;">AN-NUR KASIR</h5>
+            </div>
+            <button type="button" class="btn-close text-reset shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body px-3 py-4 d-flex flex-column justify-content-between">
+            <div>
+                <div class="nav flex-column">
+                    <a href="dasboardK.php" class="nav-link-wf active">
+                        <i class="bi bi-grid-1x2-fill fs-5"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="pindai_code.php" class="nav-link-wf">
+                        <i class="bi bi-qr-code-scan fs-5"></i>
+                        <span>Pindai Barcode</span>
+                    </a>
+                    <a href="kasir.php" class="nav-link-wf">
+                        <i class="bi bi-calculator fs-5"></i>
+                        <span>Pembayaran</span>
+                    </a>
+                    <a href="halproduk.php" class="nav-link-wf">
+                        <i class="bi bi-box-seam fs-5"></i>
+                        <span>Produk</span>
+                    </a>
+                    <a href="tutup_kasir.php" class="nav-link-wf">
+                        <i class="bi bi-shield-lock-fill fs-5"></i>
+                        <span>Tutup Kasir</span>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="pt-3 border-top" style="border-color: var(--gold-border) !important;">
+                <div class="p-2.5 rounded-3 d-flex align-items-center gap-3" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 38px; height: 38px; background: linear-gradient(135deg, #D4AF37 0%, #C59B27 100%);">
+                        <i class="bi bi-person-fill fs-6"></i>
+                    </div>
+                    <div class="lh-sm">
+                        <strong class="d-block fw-bold text-dark" style="font-size: 13px;">Petugas Kasir</strong>
+                        <small class="text-muted" style="font-size: 11px;">Kediri (Pusat)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
