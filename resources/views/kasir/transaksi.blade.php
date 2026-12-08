@@ -70,20 +70,13 @@
                     </div>
                 </div>
                 <h4 class="fw-bold mb-1 text-dark">Pembayaran Berhasil!</h4>
-                <small class="text-muted fw-bold d-block mb-3" style="font-size: 12px;">INV/20261022/0124</small>
+                <small class="text-muted fw-bold d-block mb-3" style="font-size: 12px;" id="invStruk">INV/20261022/0124</small>
 
                 <hr class="my-3" style="border-color: var(--gold-border);">
 
                 <div class="text-start px-2 mb-3">
                     <span class="fw-bold d-block mb-2 text-dark" style="font-size: 13px;">Daftar Barang:</span>
-                    <div class="d-flex justify-content-between align-items-center mb-1 text-dark" style="font-size: 13px;">
-                        <span>1x Sepatu Sneaker Warrior Hitam (42)</span>
-                        <span class="fw-bold">Rp 120.000</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center text-dark" style="font-size: 13px;">
-                        <span>2x Sandal Swallow Biru (40)</span>
-                        <span class="fw-bold">Rp 50.000</span>
-                    </div>
+                    <div id="daftarStruk"></div>
                 </div>
 
                 <hr class="my-3" style="border-color: var(--gold-border);">
@@ -91,20 +84,20 @@
                 <div class="text-start px-2">
                     <div class="d-flex justify-content-between align-items-center mb-2 text-dark">
                         <span class="fw-bold" style="font-size: 14px;">TOTAL</span>
-                        <strong class="fw-bold fs-5">Rp 170.000</strong>
+                        <strong class="fw-bold fs-5" id="totalStruk">Rp 0</strong>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-2 text-dark">
-                        <span class="text-muted fw-bold" style="font-size: 13px;">Bayar (Tunai)</span>
-                        <span class="fw-bold" style="font-size: 13px;">Rp 200.000</span>
+                        <span class="text-muted fw-bold" style="font-size: 13px;">Metode Bayar</span>
+                        <span class="fw-bold" style="font-size: 13px;" id="metodeStruk">tunai</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-3 text-dark">
-                        <span class="text-muted fw-bold" style="font-size: 13px;">Kembali</span>
-                        <span class="fw-bold" style="font-size: 13px;">Rp 30.000</span>
+                        <span class="text-muted fw-bold" style="font-size: 13px;">Stok sesudah potong</span>
+                        <span class="fw-bold" style="font-size: 13px;" id="sisaStruk">-</span>
                     </div>
                 </div>
 
                 <hr class="my-3" style="border-color: var(--gold-border);">
-                <small class="text-muted fw-bold" style="font-size: 11px;">(Kasir)</small>
+                <small class="text-muted fw-bold" id="kasirStruk" style="font-size: 11px;">(Kasir)</small>
             </div>
 
             <div class="d-grid gap-2 mb-5">
@@ -174,5 +167,51 @@
 
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Isi struk dari hasil POST /api/checkout (Issue #42).
+    // Data disimpan halaman Pembayaran tepat setelah stok dipotong.
+    (function () {
+        function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+        var struk;
+        try {
+            struk = JSON.parse(localStorage.getItem('annur_struk') || 'null');
+        } catch (e) { struk = null; }
+        if (!struk || !struk.transaksi) return; // buka halaman ini langsung: biarkan default
+
+        var t = struk.transaksi;
+        var daftar = document.getElementById('daftarStruk');
+        if (daftar) {
+            daftar.innerHTML = (struk.item || []).map(function (i) {
+                return '<div class="d-flex justify-content-between align-items-center mb-1 text-dark" style="font-size: 13px;">'
+                    + '<span>' + i.jumlah + 'x ' + (i.nama || 'Produk') + (i.ukuran ? ' (' + i.ukuran + ')' : '') + '</span>'
+                    + '<span class="fw-bold">' + formatRp(i.subtotal) + '</span></div>';
+            }).join('');
+        }
+
+        var total = document.getElementById('totalStruk');
+        if (total) total.textContent = formatRp(t.total_harga);
+
+        var metode = document.getElementById('metodeStruk');
+        if (metode) metode.textContent = t.metode_bayar || 'tunai';
+
+        var sisa = document.getElementById('sisaStruk');
+        if (sisa) {
+            sisa.textContent = (struk.item || []).map(function (i) {
+                return i.sku + ': ' + i.stok_sesudah;
+            }).join(', ') || '-';
+        }
+
+        var kasir = document.getElementById('kasirStruk');
+        if (kasir && t.kasir) kasir.textContent = '(' + t.kasir + ')';
+
+        var inv = document.getElementById('invStruk');
+        if (inv) {
+            var d = new Date();
+            var kode = '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+            inv.textContent = 'INV/' + kode + '/' + (t.total_unit || 0) + 'UNIT';
+        }
+    })();
+    </script>
 </body>
 </html>

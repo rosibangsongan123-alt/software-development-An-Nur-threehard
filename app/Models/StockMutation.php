@@ -46,6 +46,15 @@ class StockMutation extends Model
     /** Alasan baku untuk stok opname (Issue #28). */
     public const OPNAME_REASON = 'opname';
 
+    /**
+     * Alasan baku potongan stok karena barang terbayar di kasir (Issue #42).
+     * Sengaja TIDAK dimasukkan ke OUT_REASONS: daftar itu dipakai dropdown
+     * halaman Stok Keluar Owner (rusak/hilang/retur/sample). Stok yang berkurang
+     * karena penjualan dicatat otomatis oleh endpoint checkout, bukan dicatat
+     * manual, jadi tidak boleh muncul sebagai pilihan alasan manual.
+     */
+    public const SOLD_REASON = 'terjual';
+
     /** Label jenis mutasi untuk badge riwayat FE (view owner/stok_opname). */
     public const TYPE_LABELS = [
         self::TYPE_IN => 'Stok Masuk',
@@ -61,6 +70,7 @@ class StockMutation extends Model
         'sample' => 'Display / Sample Toko',
         'masuk' => 'Stok Masuk',
         'opname' => 'Stok Opname',
+        'terjual' => 'Terjual / Checkout Kasir',
     ];
 
     protected function casts(): array

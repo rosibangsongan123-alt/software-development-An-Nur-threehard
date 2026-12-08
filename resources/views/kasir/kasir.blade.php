@@ -18,7 +18,7 @@
     <!-- Custom Gold & White Luxury CSS -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ time() }}">
 </head>
-<body class="min-vh-100 m-0">
+<body class="min-vh-100 m-0" data-login-url="{{ route('login') }}" data-transaksi-url="{{ route('kasir.transaksi') }}">
     <!-- Pembungkus utama dibuat transparan penuh agar background body terlihat -->
     <div class="w-100 min-vh-100 d-flex flex-column bg-transparent">
 
@@ -84,7 +84,7 @@
                     <div class="mb-2">
                         <span class="fw-bold text-dark" style="font-size: 13px;">Metode Bayar</span>
                     </div>
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-3" id="metodeBayarRow">
                         <div class="col-4">
                             <button class="btn w-100 wf-btn-dark py-2 shadow-sm" style="font-size: 13px;">Tunai</button>
                         </div>
@@ -99,16 +99,20 @@
                     <div class="wf-box-solid p-3 mb-3 bg-white shadow-sm">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold text-muted" style="font-size: 13px;">Subtotal:</span>
-                            <span id="subtotalSpan" class="fw-bold text-dark" style="font-size: 13px;">Rp 170.000</span>
+                            <span id="subtotalSpan" class="fw-bold text-dark" style="font-size: 13px;">Rp 0</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center border-top pt-2" style="border-color: var(--gold-border) !important;">
                             <strong class="fs-6 text-dark">TOTAL:</strong>
-                            <strong id="totalSpan" class="fs-5 text-dark">Rp 170.000</strong>
+                            <strong id="totalSpan" class="fs-5 text-dark">Rp 0</strong>
                         </div>
                     </div>
 
+                    <!-- Pesan validasi stok (Issue #42): diisi dari /api/checkout -->
+                    <div id="alertStok" class="alert alert-danger py-2 small d-none"></div>
+                    <div id="alertSukses" class="alert alert-success py-2 small d-none"></div>
+
                     <div class="d-grid gap-2">
-                        <a href="{{ route('kasir.transaksi') }}" class="btn wf-btn-dark py-3 shadow-sm text-decoration-none text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR & CETAK</a>
+                        <button type="button" id="btnBayar" class="btn wf-btn-dark py-3 shadow-sm text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR &amp; CETAK</button>
                         <div class="row g-2">
                             <div class="col-6">
                                 <button class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
@@ -177,17 +181,93 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     (function () {
+        var TOKEN = localStorage.getItem('annur_token') || '';
+        var API = {
+            checkout: '/api/checkout',
+            validasi: '/api/checkout/validasi'
+        };
+        var URL_TRANSAKSI = document.body.dataset.transaksiUrl;
+        var URL_LOGIN = document.body.dataset.loginUrl;
+
         function formatRp(angka) {
             return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
         }
 
+        function headers() {
+            return {
+                'Authorization': 'Bearer ' + TOKEN,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            };
+        }
+
+        // Baca keranjang lalu SATUKAN baris dengan varian yang sama.
+        // Halaman scan barcode menambah satu baris per scan, jadi scan 3x produk
+        // yang sama akan tampil 3 baris kembar kalau tidak digabung di sini.
+        function bacaKeranjang() {
+            var mentah;
+            try {
+                mentah = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+            } catch (e) {
+                return [];
+            }
+
+            var gabungan = {};
+            var hasil = [];
+
+            mentah.forEach(function (item) {
+                var id = item.variant_id;
+
+                // Baris tanpa variant_id: biarkan apa adanya, jangan sampai hilang.
+                if (id === undefined || id === null || id === '') {
+                    hasil.push(item);
+                    return;
+                }
+
+                if (gabungan[id]) {
+                    gabungan[id].qty = (gabungan[id].qty || 1) + (item.qty || 1);
+                    return;
+                }
+
+                gabungan[id] = Object.assign({}, item, { qty: item.qty || 1 });
+                hasil.push(gabungan[id]);
+            });
+
+            return hasil;
+        }
+
+        // Simpan hasil gabungan supaya localStorage tidak menumpuk baris kembar.
         function simpanKeranjang(keranjang) {
             localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
             location.reload();
         }
 
+        // Bentuk body /api/checkout dari isi keranjang FE.
+        function bodyCheckout() {
+            return JSON.stringify({
+                items: bacaKeranjang().map(function (item) {
+                    return { varian_id: item.variant_id, jumlah: item.qty || 1 };
+                }),
+                metode_bayar: metodeBayar
+            });
+        }
+
+        function tulisPesan(id, pesan) {
+            var box = document.getElementById(id);
+            if (!box) return;
+            box.textContent = pesan;
+            box.classList.remove('d-none');
+        }
+
+        function bersihkanPesan() {
+            ['alertStok', 'alertSukses'].forEach(function (id) {
+                var box = document.getElementById(id);
+                if (box) { box.textContent = ''; box.classList.add('d-none'); }
+            });
+        }
+
         function renderKeranjang() {
-            var keranjang = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+            var keranjang = bacaKeranjang();
             var daftar = document.getElementById('daftarKeranjang');
             var jumlahEl = document.getElementById('jumlahKeranjang');
             var subtotalEl = document.getElementById('subtotalSpan');
@@ -199,17 +279,24 @@
             var totalItem = 0;
             var total = 0;
 
+            if (keranjang.length === 0) {
+                daftar.innerHTML = '<div class="wf-box-solid p-3 bg-white shadow-sm text-center text-muted small">'
+                    + 'Keranjang masih kosong. Scan barcode atau pilih produk dulu.</div>';
+            }
+
             keranjang.forEach(function (item, i) {
                 totalItem += item.qty || 1;
                 total += (item.price || 0) * (item.qty || 1);
 
                 var el = document.createElement('div');
                 el.className = 'wf-box-solid p-3 mb-3 d-flex align-items-center justify-content-between bg-white shadow-sm';
+                el.setAttribute('data-varian', item.variant_id || '');
                 el.innerHTML = '<div class="d-flex align-items-center gap-3">' +
                     '<div class="wf-box rounded-2 d-flex align-items-center justify-content-center text-muted bg-light border" style="width: 55px; height: 55px; font-size: 9px;">[ GAMBAR ]</div>' +
                     '<div>' +
                     '<span class="fw-bold d-block text-dark" style="font-size: 14px; line-height: 1.3;">' + (item.name || 'Produk') + '</span>' +
                     '<strong class="text-dark">' + formatRp(item.price) + '</strong>' +
+                    '<small class="badge stokBadge d-none mt-1" style="font-size: 10px;"></small>' +
                     '</div>' +
                     '</div>' +
                     '<div class="d-flex align-items-center gap-2">' +
@@ -224,31 +311,126 @@
             if (subtotalEl) subtotalEl.textContent = formatRp(total);
             if (totalEl) totalEl.textContent = formatRp(total);
 
-            daftar.addEventListener('click', function (e) {
+            daftar.onclick = function (e) {
                 var btn = e.target.closest('button');
                 if (!btn) return;
                 var i = btn.getAttribute('data-idx');
                 var act = btn.getAttribute('data-act');
                 if (i === null || !act) return;
-                var keranjang2 = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+                var keranjang2 = bacaKeranjang();
+                if (!keranjang2[i]) return;
                 if (act === 'tambah') {
                     keranjang2[i].qty = (keranjang2[i].qty || 1) + 1;
-                } else if (act === 'kurang') {
+                } else {
                     keranjang2[i].qty = Math.max(1, (keranjang2[i].qty || 1) - 1);
                 }
                 simpanKeranjang(keranjang2);
+            };
+        }
+
+        // Pilih metode bayar (Tunai / Transfer / QRIS) -> tombol jadi aktif/nonaktif.
+        var metodeBayar = 'tunai';
+        function aturMetodeBayar() {
+            var tombol = document.querySelectorAll('#metodeBayarRow button');
+            tombol.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    tombol.forEach(function (b) {
+                        b.classList.remove('wf-btn-dark');
+                        b.classList.add('wf-btn-light');
+                    });
+                    btn.classList.remove('wf-btn-light');
+                    btn.classList.add('wf-btn-dark');
+                    metodeBayar = btn.textContent.trim().toLowerCase();
+                });
             });
+        }
+
+        // Issue #42 langkah 1: cek stok TANPA memotong, supaya kasir tahu lebih awal.
+        function cekStok() {
+            var keranjang = bacaKeranjang();
+            if (!TOKEN || keranjang.length === 0) return Promise.resolve(null);
+
+            return fetch(API.validasi, { method: 'POST', headers: headers(), body: bodyCheckout() })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+                .then(function (res) {
+                    if (!res.ok || !res.j.data) return null;
+                    res.j.data.item.forEach(function (row) {
+                        var kartu = document.querySelector('[data-varian="' + row.varian_id + '"] .stokBadge');
+                        if (!kartu) return;
+                        kartu.classList.remove('d-none', 'text-bg-success', 'text-bg-danger');
+                        if (row.cukup) {
+                            kartu.classList.add('text-bg-success');
+                            kartu.textContent = 'Stok tersedia ' + row.stok_tersedia;
+                        } else {
+                            kartu.classList.add('text-bg-danger');
+                            kartu.textContent = 'Kurang ' + row.stok_kurang + ' (stok ' + row.stok_tersedia + ')';
+                        }
+                    });
+                    return res.j.data;
+                })
+                .catch(function () { return null; });
+        }
+
+        // Issue #42 langkah 2: bayar -> server menolak bila stok kurang, memotong stok bila cukup.
+        function bayar() {
+            var btn = document.getElementById('btnBayar');
+            var keranjang = bacaKeranjang();
+            bersihkanPesan();
+
+            if (!TOKEN) {
+                tulisPesan('alertStok', 'Sesi kasir habis. Silakan login ulang di halaman login.');
+                setTimeout(function () { location.href = URL_LOGIN; }, 1800);
+                return;
+            }
+            if (keranjang.length === 0) {
+                tulisPesan('alertStok', 'Keranjang masih kosong — tidak ada yang bisa dibayar.');
+                return;
+            }
+
+            btn.disabled = true;
+            var teksAwal = btn.textContent;
+            btn.textContent = 'MEMPROSES...';
+
+            fetch(API.checkout, { method: 'POST', headers: headers(), body: bodyCheckout() })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+                .then(function (res) {
+                    if (res.status === 401) {
+                        localStorage.removeItem('annur_token');
+                        tulisPesan('alertStok', 'Sesi kasir habis. Silakan login ulang.');
+                        setTimeout(function () { location.href = URL_LOGIN; }, 1800);
+                        return;
+                    }
+
+                    if (!res.ok) {
+                        // Stok kurang (422) atau data tidak valid: tampilkan pesan server, keranjang utuh.
+                        var j = res.j || {};
+                        var pesan = j.message || 'Transaksi ditolak server.';
+                        if (j.errors && j.errors.stok) pesan = [].concat(j.errors.stok).join(' ');
+                        tulisPesan('alertStok', pesan);
+                        cekStok();
+                        return;
+                    }
+
+                    var data = res.j.data;
+                    localStorage.setItem('annur_struk', JSON.stringify(data));
+                    localStorage.removeItem('annur_keranjang');
+                    tulisPesan('alertSukses', res.j.message + ' Total ' + formatRp(data.transaksi.total_harga) + '.');
+                    setTimeout(function () { location.href = URL_TRANSAKSI; }, 900);
+                })
+                .catch(function () {
+                    tulisPesan('alertStok', 'Gagal menghubungi server. Cek koneksi lalu ulangi.');
+                })
+                .finally(function () {
+                    if (btn) { btn.disabled = false; btn.textContent = teksAwal; }
+                });
         }
 
         renderKeranjang();
+        aturMetodeBayar();
+        cekStok();
 
-        // Kosongkan keranjang saat transaksi diproses
-        var btnBayar = document.querySelector('a[href*="transaksi"]');
-        if (btnBayar) {
-            btnBayar.addEventListener('click', function () {
-                localStorage.removeItem('annur_keranjang');
-            });
-        }
+        var btnBayar = document.getElementById('btnBayar');
+        if (btnBayar) btnBayar.addEventListener('click', bayar);
     })();
     </script>
 </body>

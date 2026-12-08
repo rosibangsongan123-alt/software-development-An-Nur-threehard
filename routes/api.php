@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
+use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
@@ -122,6 +123,25 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::post('/stock-opname', [StockMutationController::class, 'opname'])->name('api.stock-opname');
     Route::get('/stock-mutations', [StockMutationController::class, 'index'])->name('api.stock-mutations');
+
+    /*
+    | Issue #42 — Validasi & Pemotongan Stok saat checkout.
+    |   POST /api/checkout           cek stok -> tolak bila kurang -> potong stok
+    |                                otomatis + catat stock_mutations (reason=terjual)
+    |   POST /api/checkout/validasi  hanya cek ketersediaan stok, tidak mengubah apa pun
+    |
+    | Body: { items: [{ varian_id, jumlah }, ...], metode_bayar?, tanggal? }
+    |       varian_id boleh alias (variant_id / product_variant_id), jumlah boleh
+    |       qty / quantity. Satu item tanpa pembungkus `items` juga diterima.
+    |       Duplikat varian dalam satu keranjang digabung jumlahnya sebelum dicek.
+    | Efek sukses (201): product_variants.stock berkurang sejumlah yang dibeli;
+    | semua item + potongan + catatan mutasi berada dalam SATU transaksi DB,
+    | jadi kalau satu item saja kekurangan stok tidak ada stok yang berkurang.
+    | Gagal karena stok kurang -> `422` dengan pesan per SKU (butuh vs tersisa).
+    | Kasir maupun Owner boleh memanggil (checkout memang tugas Kasir).
+    */
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('api.checkout');
+    Route::post('/checkout/validasi', [CheckoutController::class, 'validasi'])->name('api.checkout.validasi');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
