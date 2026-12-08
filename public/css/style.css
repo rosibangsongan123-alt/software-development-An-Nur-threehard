@@ -190,3 +190,87 @@ body {
     box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
 }
 
+/* =================================================================
+   SCANNER BARCODE (Issue #41) — area kamera + kotak fokus
+   ================================================================= */
+.scanner-viewfinder {
+    position: relative;
+    width: min(88vw, 400px);
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--gold-border);
+}
+
+/* wadah html5-qrcode: penuhi viewfinder, video di-crop agar tidak gepeng */
+.scanner-viewfinder #containerScan {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.scanner-viewfinder #containerScan > div,
+.scanner-viewfinder #containerScan video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+/* kotaknya pakai milik kita sendiri, jadi kotak bawaan library disembunyikan */
+.scanner-viewfinder #containerScan #qr-shaded-region {
+    display: none !important;
+}
+
+/* KOTAK FOKUS: sudut emas + area luar diredupkan */
+.scan-frame {
+    position: absolute;
+    inset: 14%;
+    z-index: 5;
+    pointer-events: none;
+    border-radius: 12px;
+    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.55);
+}
+.scan-frame .sc {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--gold-primary);
+}
+.scan-frame .sc-tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.scan-frame .sc-tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.scan-frame .sc-bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.scan-frame .sc-br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+/* garis laser naik-turun, hanya terlihat saat kamera aktif */
+.scanner-laser {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    top: 16%;
+    height: 2px;
+    z-index: 6;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #ff4d4d, transparent);
+    box-shadow: 0 0 10px rgba(255, 77, 77, 0.9);
+    animation: scan-move 2.2s ease-in-out infinite;
+}
+@keyframes scan-move {
+    0%, 100% { top: 16%; }
+    50% { top: 82%; }
+}
+
+/* tampilan saat kamera mati */
+.scanner-idle {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.65);
+    background: radial-gradient(circle at center, #1c1c1c 0%, #000 100%);
+}
+
+

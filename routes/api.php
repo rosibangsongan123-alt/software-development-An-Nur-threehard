@@ -43,7 +43,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::apiResource('branches', BranchController::class);
 
     /*
-    | Issue #8 — CRUD Produk & Varian.
+    /* Issue #41 — Scan Barcode: GET /api/products/barcode/{code} pencarian instan produk/varian. */
+    Route::get('/products/barcode/{code}', [ProductController::class, 'barcode'])->name('api.products.barcode');
+
+    /* Issue #8 — CRUD Produk & Varian.
     |   GET    /api/products                 daftar (?page, ?per_page, ?search, ?category,
     |                                            ?is_active, ?with_inactive=1, ?with_variants=1)
     |   POST   /api/products                 tambah          (Owner)

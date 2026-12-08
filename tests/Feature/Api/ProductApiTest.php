@@ -176,6 +176,53 @@ class ProductApiTest extends TestCase
         $this->assertDatabaseCount('product_variants', 0);
     }
 
+    public function test_barcode_butuh_token(): void
+    {
+        $this->getJson('/api/products/barcode/SKU-001')->assertUnauthorized();
+    }
+
+    public function test_barcode_ditemukan(): void
+    {
+        $this->owner();
+        $branch = Branch::factory()->create();
+        $product = Product::factory()->create(['name' => 'Sepatu Olahraga']);
+        ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'sku' => 'BARCODE-123',
+            'size' => '42',
+            'color' => 'Hitam',
+            'price' => 250000,
+            'stock' => 7,
+            'branch_id' => $branch->id,
+        ]);
+
+        $this->getJson('/api/products/barcode/BARCODE-123')
+            ->assertOk()
+            ->assertJsonStructure([
+                'success', 'message',
+                'data' => [
+                    'product' => ['id', 'name', 'variants_count'],
+                    'variant' => ['id', 'product_id', 'sku', 'size', 'color', 'price', 'stock', 'branch_id', 'branch'],
+                ],
+            ])
+            ->assertJsonPath('data.variant.sku', 'BARCODE-123')
+            ->assertJsonPath('data.variant.price', 250000)
+            ->assertJsonPath('data.variant.branch.name', $branch->name)
+            ->assertJsonPath('data.product.name', 'Sepatu Olahraga');
+
+        // Kasir juga boleh memindai barcode.
+        $this->kasir();
+        $this->getJson('/api/products/barcode/BARCODE-123')->assertOk();
+    }
+
+    public function test_barcode_tidak_ditemukan(): void
+    {
+        $this->owner();
+        $this->getJson('/api/products/barcode/TIDAK-ADA')
+            ->assertNotFound()
+            ->assertJsonStructure(['success', 'message', 'errors']);
+    }
+
     public function test_kasir_hanya_boleh_read(): void
     {
         $this->kasir();

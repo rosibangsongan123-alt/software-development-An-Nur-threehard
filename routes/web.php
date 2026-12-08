@@ -64,3 +64,24 @@ Route::view('/owner/stok-opname', 'owner.stok_opname')->name('owner.stok-opname'
 // Alias URL lama (mock FE pakai stok_opname.php) supaya link di
 // daftar_stok.blade.php tidak blank.
 Route::redirect('/owner/stok_opname.php', '/owner/stok-opname');
+
+// === Halaman Kasir (UI kasir) ===
+// View Blade sederhana; data transaksi diambil lewat /api/* dengan token
+// kasir dari localStorage (diakses setelah login via /api/login).
+// Nama view 'dasboardK' mengikuti nama file dari FE (typo sengaja dipertahankan
+// supaya tidak mengubah file lain); dulu 'kasir.dashboard' -> ViewNotFound.
+Route::view('/kasir/dashboard', 'kasir.dasboardK')->name('kasir.dashboard');
+Route::view('/kasir/pembayaran', 'kasir.kasir')->name('kasir.pembayaran');
+Route::view('/kasir/transaksi', 'kasir.transaksi')->name('kasir.transaksi');
+Route::view('/kasir/barcode', 'kasir.pindai_code')->name('kasir.barcode');
+Route::view('/kasir/produk', 'kasir.halproduk')->name('kasir.produk');
+Route::view('/kasir/tutup-kasir', 'kasir.tutup_kasir')->name('kasir.tutup_kasir');
+
+// Alias URL lama kasir (mock .php) supaya link sidebar tidak blank.
+Route::redirect('/kasir/kasir.php', '/kasir/pembayaran');
+Route::redirect('/kasir/transaksi.php', '/kasir/transaksi');
+Route::redirect('/kasir/pindai_code.php', '/kasir/barcode');
+Route::redirect('/kasir/halproduk.php', '/kasir/produk');
+Route::redirect('/kasir/tutup_kasir.php', '/kasir/tutup-kasir');
+Route::redirect('/kasir/dashboardK.php', '/kasir/dashboard');
+Route::redirect('/kasir/input_manual.php', '/kasir/pembayaran');
