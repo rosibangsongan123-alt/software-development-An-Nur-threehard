@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockMutationController;
+use App\Http\Controllers\Api\TransactionDraftController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -142,6 +143,27 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('api.checkout');
     Route::post('/checkout/validasi', [CheckoutController::class, 'validasi'])->name('api.checkout.validasi');
+
+    /*
+    | Issue #43 — Draf Transaksi API (menyimpan transaksi tertunda).
+    |   GET    /api/transaction-drafts          daftar draf (?page, ?per_page,
+    |                                                  ?search, ?user_id, ?branch_id)
+    |   POST   /api/transaction-drafts          simpan keranjang jadi draf, `201`
+    |   DELETE /api/transaction-drafts/{id}     hapus satu draf
+    |
+    | Body POST: { name?, items: [{ varian_id, jumlah }, ...], metode_bayar?, catatan? }
+    |            varian_id boleh alias (variant_id / product_variant_id), jumlah
+    |            boleh qty / quantity; duplikat varian digabung jumlahnya.
+    | Efek: menulis transaction_drafts saja. Stok TIDAK dipotong — pemotongan baru
+    | terjadi saat draf dimuat ke keranjang lalu dibayar via POST /api/checkout (#42).
+    | Total dihitung dari product_variants.price, bukan dari body request.
+    | Kasir hanya melihat/menghapus draf miliknya; Owner melihat semua draf.
+    */
+    Route::get('/transaction-drafts', [TransactionDraftController::class, 'index'])->name('api.transaction-drafts.index');
+    Route::post('/transaction-drafts', [TransactionDraftController::class, 'store'])->name('api.transaction-drafts.store');
+    Route::delete('/transaction-drafts/{id}', [TransactionDraftController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('api.transaction-drafts.destroy');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
