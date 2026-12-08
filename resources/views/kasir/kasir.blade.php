@@ -1,5 +1,5 @@
 <?php
-// Halaman Kasir - Toko Sepatu An-Nur
+// Halaman Kasir (Pembayaran) - Toko Sepatu An-Nur
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -16,23 +16,23 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Gold & White Luxury CSS -->
-    <link rel="stylesheet" href="../style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ time() }}">
 </head>
 <body class="min-vh-100 m-0">
     <!-- Pembungkus utama dibuat transparan penuh agar background body terlihat -->
     <div class="w-100 min-vh-100 d-flex flex-column bg-transparent">
-        
+
         <!-- HEADER -->
         <header class="app-header d-flex justify-content-between align-items-center px-4 py-2 border-bottom sticky-top" style="background-color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);">
             <div class="d-flex align-items-center gap-3">
-                <button class="wf-btn-light p-0 d-flex align-items-center justify-content-center shadow-sm" 
+                <button class="wf-btn-light p-0 d-flex align-items-center justify-content-center shadow-sm"
                         type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu"
                         style="width: 42px; height: 42px;">
                     <i class="bi bi-list fs-4"></i>
                 </button>
                 <div class="d-flex align-items-center gap-2">
                     <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 44px; height: 44px;">
-                        <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                        <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                     </div>
                     <div class="lh-xs">
                         <span class="text-uppercase fw-semibold text-muted d-block" style="font-size: 10px; letter-spacing: 1px;">Toko Sepatu</span>
@@ -73,42 +73,10 @@
                     </div>
 
                     <div class="mb-2">
-                        <span class="fw-bold text-dark" style="font-size: 13px;">Keranjang Belanja (2 Item)</span>
+                        <span class="fw-bold text-dark" style="font-size: 13px;">Keranjang Belanja (<span id="jumlahKeranjang">0</span> Item)</span>
                     </div>
 
-                    <div class="wf-box-solid p-3 mb-3 d-flex align-items-center justify-content-between bg-white shadow-sm">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="wf-box rounded-2 d-flex align-items-center justify-content-center text-muted bg-light border" style="width: 55px; height: 55px; font-size: 9px;">
-                                [ GAMBAR ]
-                            </div>
-                            <div>
-                                <span class="fw-bold d-block text-dark" style="font-size: 14px; line-height: 1.3;">Sepatu Sneaker Warrior Hitam (42)</span>
-                                <strong class="text-dark">Rp 120.000</strong>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;">-</button>
-                            <span class="fw-bold px-1 text-dark" style="font-size: 14px;">1</span>
-                            <button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;">+</button>
-                        </div>
-                    </div>
-
-                    <div class="wf-box-solid p-3 mb-3 d-flex align-items-center justify-content-between bg-white shadow-sm">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="wf-box rounded-2 d-flex align-items-center justify-content-center text-muted bg-light border" style="width: 55px; height: 55px; font-size: 9px;">
-                                [ GAMBAR ]
-                            </div>
-                            <div>
-                                <span class="fw-bold d-block text-dark" style="font-size: 14px; line-height: 1.3;">Sandal Swallow Biru (40)</span>
-                                <strong class="text-dark">Rp 25.000</strong>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;">-</button>
-                            <span class="fw-bold px-1 text-dark" style="font-size: 14px;">2</span>
-                            <button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;">+</button>
-                        </div>
-                    </div>
+                    <div id="daftarKeranjang"></div>
                 </div>
 
                 <!-- Kolom Kanan -->
@@ -131,16 +99,16 @@
                     <div class="wf-box-solid p-3 mb-3 bg-white shadow-sm">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold text-muted" style="font-size: 13px;">Subtotal:</span>
-                            <span class="fw-bold text-dark" style="font-size: 13px;">Rp 170.000</span>
+                            <span id="subtotalSpan" class="fw-bold text-dark" style="font-size: 13px;">Rp 170.000</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center border-top pt-2" style="border-color: var(--gold-border) !important;">
                             <strong class="fs-6 text-dark">TOTAL:</strong>
-                            <strong class="fs-5 text-dark">Rp 170.000</strong>
+                            <strong id="totalSpan" class="fs-5 text-dark">Rp 170.000</strong>
                         </div>
                     </div>
 
                     <div class="d-grid gap-2">
-                        <a href="transaksi.php" class="btn wf-btn-dark py-3 shadow-sm text-decoration-none text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR & CETAK</a>
+                        <a href="{{ route('kasir.transaksi') }}" class="btn wf-btn-dark py-3 shadow-sm text-decoration-none text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR & CETAK</a>
                         <div class="row g-2">
                             <div class="col-6">
                                 <button class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
@@ -160,7 +128,7 @@
         <div class="offcanvas-header border-bottom px-4 py-3" style="border-color: var(--gold-border) !important;">
             <div class="d-flex align-items-center gap-2">
                 <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 40px; height: 40px;">
-                    <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                    <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                 </div>
                 <h5 class="offcanvas-title fw-bold mb-0 text-dark" id="sidebarMenuLabel" style="font-size: 18px; letter-spacing: 0.5px;">AN-NUR KASIR</h5>
             </div>
@@ -169,29 +137,29 @@
         <div class="offcanvas-body px-3 py-4 d-flex flex-column justify-content-between">
             <div>
                 <div class="nav flex-column">
-                    <a href="dashboardK.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.dashboard') }}" class="nav-link-wf">
                         <i class="bi bi-grid-1x2-fill fs-5"></i>
                         <span>Dashboard</span>
                     </a>
-                    <a href="pindai_code.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.barcode') }}" class="nav-link-wf">
                         <i class="bi bi-qr-code-scan fs-5"></i>
                         <span>Pindai Barcode</span>
                     </a>
-                    <a href="kasir.php" class="nav-link-wf active">
+                    <a href="{{ route('kasir.pembayaran') }}" class="nav-link-wf active">
                         <i class="bi bi-calculator fs-5"></i>
                         <span>Pembayaran</span>
                     </a>
-                    <a href="halproduk.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.produk') }}" class="nav-link-wf">
                         <i class="bi bi-box-seam fs-5"></i>
                         <span>Produk</span>
                     </a>
-                    <a href="tutup_kasir.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.tutup_kasir') }}" class="nav-link-wf">
                         <i class="bi bi-shield-lock-fill fs-5"></i>
                         <span>Tutup Kasir</span>
                     </a>
                 </div>
             </div>
-            
+
             <div class="pt-3 border-top" style="border-color: var(--gold-border) !important;">
                 <div class="p-2.5 rounded-3 d-flex align-items-center gap-3" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
                     <div class="rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 38px; height: 38px; background: linear-gradient(135deg, #D4AF37 0%, #C59B27 100%);">
@@ -207,5 +175,81 @@
     </div>
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function () {
+        function formatRp(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function simpanKeranjang(keranjang) {
+            localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
+            location.reload();
+        }
+
+        function renderKeranjang() {
+            var keranjang = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+            var daftar = document.getElementById('daftarKeranjang');
+            var jumlahEl = document.getElementById('jumlahKeranjang');
+            var subtotalEl = document.getElementById('subtotalSpan');
+            var totalEl = document.getElementById('totalSpan');
+
+            if (!daftar) return;
+
+            daftar.innerHTML = '';
+            var totalItem = 0;
+            var total = 0;
+
+            keranjang.forEach(function (item, i) {
+                totalItem += item.qty || 1;
+                total += (item.price || 0) * (item.qty || 1);
+
+                var el = document.createElement('div');
+                el.className = 'wf-box-solid p-3 mb-3 d-flex align-items-center justify-content-between bg-white shadow-sm';
+                el.innerHTML = '<div class="d-flex align-items-center gap-3">' +
+                    '<div class="wf-box rounded-2 d-flex align-items-center justify-content-center text-muted bg-light border" style="width: 55px; height: 55px; font-size: 9px;">[ GAMBAR ]</div>' +
+                    '<div>' +
+                    '<span class="fw-bold d-block text-dark" style="font-size: 14px; line-height: 1.3;">' + (item.name || 'Produk') + '</span>' +
+                    '<strong class="text-dark">' + formatRp(item.price) + '</strong>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="d-flex align-items-center gap-2">' +
+                    '<button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;" data-idx="' + i + '" data-act="kurang">-</button>' +
+                    '<span class="fw-bold px-1 text-dark" style="font-size: 14px;">' + (item.qty || 1) + '</span>' +
+                    '<button class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;" data-idx="' + i + '" data-act="tambah">+</button>' +
+                    '</div>';
+                daftar.appendChild(el);
+            });
+
+            if (jumlahEl) jumlahEl.textContent = totalItem;
+            if (subtotalEl) subtotalEl.textContent = formatRp(total);
+            if (totalEl) totalEl.textContent = formatRp(total);
+
+            daftar.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn) return;
+                var i = btn.getAttribute('data-idx');
+                var act = btn.getAttribute('data-act');
+                if (i === null || !act) return;
+                var keranjang2 = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+                if (act === 'tambah') {
+                    keranjang2[i].qty = (keranjang2[i].qty || 1) + 1;
+                } else if (act === 'kurang') {
+                    keranjang2[i].qty = Math.max(1, (keranjang2[i].qty || 1) - 1);
+                }
+                simpanKeranjang(keranjang2);
+            });
+        }
+
+        renderKeranjang();
+
+        // Kosongkan keranjang saat transaksi diproses
+        var btnBayar = document.querySelector('a[href*="transaksi"]');
+        if (btnBayar) {
+            btnBayar.addEventListener('click', function () {
+                localStorage.removeItem('annur_keranjang');
+            });
+        }
+    })();
+    </script>
 </body>
 </html>

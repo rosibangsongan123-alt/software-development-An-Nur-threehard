@@ -16,7 +16,7 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Gold & White Luxury CSS -->
-    <link rel="stylesheet" href="../style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ time() }}">
 </head>
 <body class="min-vh-100 m-0">
     <!-- Pembungkus utama dibuat transparan penuh agar background body terlihat -->
@@ -32,7 +32,7 @@
                 </button>
                 <div class="d-flex align-items-center gap-2">
                     <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 44px; height: 44px;">
-                        <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                        <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                     </div>
                     <div class="lh-xs">
                         <span class="text-uppercase fw-semibold text-muted d-block" style="font-size: 10px; letter-spacing: 1px;">Toko Sepatu</span>
@@ -114,7 +114,7 @@
                 <button class="btn wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">
                     <i class="bi bi-whatsapp text-success me-1"></i> KIRIM STRUK (WhatsApp)
                 </button>
-                <a href="kasir.php" class="btn wf-btn-light py-2 shadow-sm text-dark text-decoration-none text-center fw-bold" style="font-size: 13px; border-radius: 10px; background-color: #f8f9fa !important;">
+                <a href="{{ route('kasir.pembayaran') }}" class="btn wf-btn-light py-2 shadow-sm text-dark text-decoration-none text-center fw-bold" style="font-size: 13px; border-radius: 10px; background-color: #f8f9fa !important;">
                     TRANSAKSI BARU
                 </a>
             </div>
@@ -126,7 +126,7 @@
         <div class="offcanvas-header border-bottom px-4 py-3" style="border-color: var(--gold-border) !important;">
             <div class="d-flex align-items-center gap-2">
                 <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 40px; height: 40px;">
-                    <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                    <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                 </div>
                 <h5 class="offcanvas-title fw-bold mb-0 text-dark" id="sidebarMenuLabel" style="font-size: 18px; letter-spacing: 0.5px;">AN-NUR KASIR</h5>
             </div>
@@ -135,23 +135,23 @@
         <div class="offcanvas-body px-3 py-4 d-flex flex-column justify-content-between">
             <div>
                 <div class="nav flex-column">
-                    <a href="dashboardK.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.dashboard') }}" class="nav-link-wf">
                         <i class="bi bi-grid-1x2-fill fs-5"></i>
                         <span>Dashboard</span>
                     </a>
-                    <a href="pindai_code.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.barcode') }}" class="nav-link-wf">
                         <i class="bi bi-qr-code-scan fs-5"></i>
                         <span>Pindai Barcode</span>
                     </a>
-                    <a href="kasir.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.pembayaran') }}" class="nav-link-wf">
                         <i class="bi bi-calculator fs-5"></i>
                         <span>Pembayaran</span>
                     </a>
-                    <a href="halproduk.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.produk') }}" class="nav-link-wf">
                         <i class="bi bi-box-seam fs-5"></i>
                         <span>Produk</span>
                     </a>
-                    <a href="tutup_kasir.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.tutup_kasir') }}" class="nav-link-wf">
                         <i class="bi bi-shield-lock-fill fs-5"></i>
                         <span>Tutup Kasir</span>
                     </a>

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\ProductRequest;
 use App\Http\Resources\ProductResource;
+use App\Http\Resources\ProductVariantResource;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -100,6 +102,39 @@ class ProductController extends Controller
             data: ['product' => new ProductResource($product)],
         );
     }
+
+    /**
+     * GET /api/products/barcode/{code}
+     *
+     * Pencarian instan produk/varian via kode barcode (sku varian).
+     * Dipakai layar pemindai kasir: kode dikirim -> produk + varian (ukuran, warna,
+     * harga, stok) dikembalikan langsung. Owner & Kasir boleh memanggil.
+     */
+    public function barcode(string $code): JsonResponse
+    {
+        $variant = ProductVariant::query()
+            ->where('sku', trim((string) $code))
+            ->where('is_active', true)
+            ->with(['product', 'branch'])
+            ->first();
+
+        if (! $variant) {
+            return $this->error(
+                message: 'Produk dengan kode barcode "'.htmlspecialchars((string) $code).'" tidak ditemukan.',
+                errors: ['code' => ['Kode barcode tidak terdaftar dalam data produk.']],
+                status: 404,
+            );
+        }
+
+        return $this->success(
+            message: 'Produk ditemukan.',
+            data: [
+                'product' => new ProductResource($variant->product->loadCount('variants')),
+                'variant' => new ProductVariantResource($variant),
+            ],
+        );
+    }
+
 
     /**
      * PUT /api/products/{product}  (ganti penuh)

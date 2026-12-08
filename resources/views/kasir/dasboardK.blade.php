@@ -18,7 +18,7 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Gold & White Luxury CSS -->
-    <link rel="stylesheet" href="../style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v={{ time() }}">
 </head>
 <body class="min-vh-100 m-0">
     <!-- Pembungkus utama diubah agar transparan penuh dan melebar maksimal -->
@@ -34,7 +34,7 @@
                 </button>
                 <div class="d-flex align-items-center gap-2">
                     <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 44px; height: 44px;">
-                        <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                        <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                     </div>
                     <div class="lh-xs">
                         <span class="text-uppercase fw-semibold text-muted d-block" style="font-size: 10px; letter-spacing: 1px;">Toko Sepatu</span>
@@ -45,7 +45,7 @@
             <div class="d-flex align-items-center gap-2">
                 <button class="wf-btn-light position-relative p-0 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
                     <i class="bi bi-bell fs-5"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                    <span id="badgeStokMenipis" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 9px;">0</span>
                 </button>
                 <div class="vr mx-1 my-auto" style="height: 24px;"></div>
                 <button class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
@@ -102,25 +102,25 @@
             <!-- Menu Tombol Aksi Utama (4 Kolom) -->
             <div class="row g-3 mb-4">
                 <div class="col-6 col-md-3">
-                    <a href="laporan_penjualan.php" class="action-card wf-btn-dark p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
+                    <a href="{{ route('kasir.transaksi') }}" class="action-card wf-btn-dark p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
                         <i class="bi bi-pie-chart-fill fs-1 mb-2 text-white"></i>
                         <span class="fw-bold text-white" style="font-size: 14px;">Laporan Penjualan</span>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="pindai_code.php" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
+                    <a href="{{ route('kasir.barcode') }}" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
                         <i class="bi bi-qr-code-scan fs-1 mb-2" style="color: var(--gold-primary);"></i>
                         <span class="fw-bold" style="font-size: 14px;">Pindai Barcode</span>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="halproduk.php" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
+                    <a href="{{ route('kasir.produk') }}" class="action-card wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none text-dark h-100 bg-white shadow-sm" style="min-height: 130px;">
                         <i class="bi bi-box-seam fs-1 mb-2" style="color: var(--gold-primary);"></i>
                         <span class="fw-bold" style="font-size: 14px;">Cek Stok Barang</span>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="tutup_kasir.php" class="action-card wf-btn-danger-custom p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
+                    <a href="{{ route('kasir.tutup_kasir') }}" class="action-card wf-btn-danger-custom p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
                         <i class="bi bi-shield-lock-fill fs-1 mb-2 text-white"></i>
                         <span class="fw-bold text-white" style="font-size: 14px;">Tutup Kasir Harian</span>
                     </a>
@@ -176,7 +176,7 @@
         <div class="offcanvas-header border-bottom px-4 py-3" style="border-color: var(--gold-border) !important;">
             <div class="d-flex align-items-center gap-2">
                 <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 40px; height: 40px;">
-                    <img src="../aset/logo.png" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
+                    <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                 </div>
                 <h5 class="offcanvas-title fw-bold mb-0 text-dark" id="sidebarMenuLabel" style="font-size: 18px; letter-spacing: 0.5px;">AN-NUR KASIR</h5>
             </div>
@@ -185,23 +185,23 @@
         <div class="offcanvas-body px-3 py-4 d-flex flex-column justify-content-between">
             <div>
                 <div class="nav flex-column">
-                    <a href="dasboardK.php" class="nav-link-wf active">
+                    <a href="{{ route('kasir.dashboard') }}" class="nav-link-wf active">
                         <i class="bi bi-grid-1x2-fill fs-5"></i>
                         <span>Dashboard</span>
                     </a>
-                    <a href="pindai_code.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.barcode') }}" class="nav-link-wf">
                         <i class="bi bi-qr-code-scan fs-5"></i>
                         <span>Pindai Barcode</span>
                     </a>
-                    <a href="kasir.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.pembayaran') }}" class="nav-link-wf">
                         <i class="bi bi-calculator fs-5"></i>
                         <span>Pembayaran</span>
                     </a>
-                    <a href="halproduk.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.produk') }}" class="nav-link-wf">
                         <i class="bi bi-box-seam fs-5"></i>
                         <span>Produk</span>
                     </a>
-                    <a href="tutup_kasir.php" class="nav-link-wf">
+                    <a href="{{ route('kasir.tutup_kasir') }}" class="nav-link-wf">
                         <i class="bi bi-shield-lock-fill fs-5"></i>
                         <span>Tutup Kasir</span>
                     </a>
@@ -214,8 +214,8 @@
                         <i class="bi bi-person-fill fs-6"></i>
                     </div>
                     <div class="lh-sm">
-                        <strong class="d-block fw-bold text-dark" style="font-size: 13px;">Petugas Kasir</strong>
-                        <small class="text-muted" style="font-size: 11px;">Kediri (Pusat)</small>
+                        <strong class="d-block fw-bold text-dark" id="kasirNama" style="font-size: 13px;">Petugas Kasir</strong>
+                        <small class="text-muted" id="kasirCabang" style="font-size: 11px;">Kediri (Pusat)</small>
                     </div>
                 </div>
             </div>
@@ -224,5 +224,36 @@
 
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Ambil data nyata dari API (token kasir dari localStorage setelah login /api/login)
+    (async function () {
+        var TOKEN = localStorage.getItem('annur_token') || '';
+        if (!TOKEN) return; // belum login -> biarkan teks default
+        var headers = { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' };
+
+        try {
+            var me = await (await fetch('/api/me', { headers: headers })).json();
+            if (me.success) {
+                var u = me.data.user;
+                document.getElementById('kasirNama').textContent = u.name || 'Petugas Kasir';
+                if (u.branch && u.branch.name) {
+                    document.getElementById('kasirCabang').textContent = u.branch.name;
+                }
+            }
+        } catch (e) { /* offline / token expired: diabaikan */ }
+
+        try {
+            var st = await (await fetch('/api/stocks?per_page=1', { headers: headers })).json();
+            if (st.success) {
+                var low = st.data.summary.low_stock_count;
+                if (low > 0) {
+                    var badge = document.getElementById('badgeStokMenipis');
+                    badge.textContent = low;
+                    badge.classList.remove('d-none');
+                }
+            }
+        } catch (e) { /* diabaikan */ }
+    })();
+    </script>
 </body>
 </html>
