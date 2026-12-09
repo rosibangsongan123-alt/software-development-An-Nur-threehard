@@ -152,4 +152,71 @@ class TransactionController extends Controller
             ],
         ], 201);
     }
+
+    /**
+     * GET /api/transactions/{id}/receipt
+     *
+     * Issue #33 — Cetak Struk API: data detail struk & generate PDF.
+     *
+     * Default (?format tidak ada): JSON detail struk (envelope sama seperti
+     * endpoint lain). Tambah ?format=pdf untuk file PDF struk (inline).
+     * Akses: Kasir & Owner dengan Bearer token (auth:sanctum). Kasir hanya
+     * boleh membuka struk miliknya sendiri; Owner semua cabang.
+     */
+    public function receipt(Request $request, $id): JsonResponse|\Illuminate\Http\Response
+    {
+        $transaction = Transaction::with(['user', 'branch'])->findOrFail($id);
+
+        // Kasir hanya boleh membuka struknya sendiri (Owner bebas). Cegah
+        // kasir menebak id transaksi kasir lain.
+        $me = $request->user();
+        if ($me && $me->role === 'kasir' && $transaction->user_id !== $me->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Struk ini milik kasir lain.',
+                'errors' => [],
+            ], 403);
+        }
+
+        $items = (array) ($transaction->items ?? []);
+
+        $transaksi = [
+            'id' => $transaction->id,
+            'tanggal' => $transaction->tanggal?->toDateString(),
+            'kasir' => $transaction->user?->name ?? '',
+            'metode_bayar' => $transaction->metode_bayar,
+            'channel' => $transaction->channel,
+            // Channel HANYA untuk transfer (tunai selalu null) — jangan paksa
+            // tampil "Tunai" di baris Channel; label_bayar sudah cukup.
+            'channel_label' => ($transaction->metode_bayar === 'transfer' && $transaction->channel)
+                ? (Transaction::CHANNELS[$transaction->channel] ?? ucfirst($transaction->channel))
+                : null,
+            'label_bayar' => $transaction->metodeLabel(),
+            'jumlah_item' => count($items),
+            'total_unit' => $transaction->jumlah_unit,
+            'total_harga' => $transaction->total,
+            'item' => $items,
+            'cabang' => $transaction->branch?->name ?? '',
+            'alamat_toko' => $transaction->branch?->address
+                ?: 'Toko Sepatu An-Nur, 7394+CFV, Jalan Desa RT.02/RW.02, Bangsongan, Kec. Kayen Kidul, Kab. Kediri, Jawa Timur 64183',
+        ];
+
+        if ($request->query('format') === 'pdf') {
+            $dompdf = new \Dompdf\Dompdf();
+            $dompdf->loadHtml(view('receipt.pdf', ['transaksi' => $transaksi])->render());
+            $dompdf->setPaper('a5', 'portrait');
+            $dompdf->render();
+
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="struk-'.$transaction->id.'.pdf"',
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data detail struk berhasil diambil.',
+            'data' => ['transaksi' => $transaksi],
+        ], 200);
+    }
 }

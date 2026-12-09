@@ -599,6 +599,10 @@
                         })
                         .catch(function () {});
 
+                    // Simpan dulu TANPA id (fallback print lokal). Redirect ke
+                    // halaman struk di-delay sampai POST /api/transactions di
+                    // atas selesai (lihat setTimeout sukses) supaya
+                    // id_transaksi sudah tersimpan sebelum halaman struk dibuka.
                     data.transaksi.label_bayar = labelBayar();
                     localStorage.setItem('annur_struk', JSON.stringify(data));
                     localStorage.removeItem('annur_keranjang');

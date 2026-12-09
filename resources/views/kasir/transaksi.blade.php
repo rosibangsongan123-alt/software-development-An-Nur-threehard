@@ -101,7 +101,7 @@
             </div>
 
             <div class="d-grid gap-2 mb-5">
-                <button class="btn wf-btn-dark py-3 d-flex align-items-center justify-content-center gap-2 shadow-sm fw-bold text-uppercase" style="font-size: 14px; letter-spacing: 0.5px;">
+                <button type="button" id="btnCetak" class="btn wf-btn-dark py-3 d-flex align-items-center justify-content-center gap-2 shadow-sm fw-bold text-uppercase" style="font-size: 14px; letter-spacing: 0.5px;">
                     <i class="bi bi-printer fs-5"></i> CETAK STRUK
                 </button>
                 <button class="btn wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">
@@ -212,6 +212,66 @@
             inv.textContent = 'INV/' + kode + '/' + (t.total_unit || 0) + 'UNIT';
         }
     })();
+
+    // CETAK STRUK (Issue #33): prioritaskan PDF dari API
+    // GET /api/transactions/{id}/receipt?format=pdf; kalau gagal (mis. token
+    // habis / id belum tersimpan) fallback ke jendela print dari data lokal.
+    document.getElementById('btnCetak').addEventListener('click', function () {
+        var struk;
+        try { struk = JSON.parse(localStorage.getItem('annur_struk') || 'null'); } catch (e) { struk = null; }
+        if (!struk || !struk.transaksi) return;
+
+        var t = struk.transaksi;
+        // id_transaksi ditulis async oleh POST /api/transactions di halaman kasir.
+        // Beri jeda 250ms supaya selesai sebelum diambil dari localStorage.
+        setTimeout(function () {
+            // Baca ulang dari localStorage (mungkin sudah diperbarui POST transaksi).
+            var struk2;
+            try { struk2 = JSON.parse(localStorage.getItem('annur_struk') || 'null'); } catch (e) { struk2 = null; }
+            var t2 = (struk2 && struk2.transaksi) ? struk2.transaksi : t;
+            var idTrx = t2.id_transaksi || t2.id;
+            var token = localStorage.getItem('annur_token') || '';
+
+            function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+            function bukaPrintLokal() {
+                var items = (struk.item || []).map(function (i) {
+                    return '<tr><td>' + i.jumlah + ' x ' + (i.nama || 'Produk') + (i.ukuran ? ' (' + i.ukuran + ')' : '') + '</td><td class="text-end fw-bold">' + formatRp(i.subtotal) + '</td></tr>';
+                }).join('');
+
+                var receiptHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Cetak Struk - ' + (t.tanggal || '') + '</title><style>body { font-family: "Plus Jakarta Sans", sans-serif; margin: 20px; } .receipt { max-width: 800px; margin: 0 auto; } .header { text-align: center; margin-bottom: 20px; } .section { margin-bottom: 20px; } @media print { body { margin: 0; } }</style></head><body><div class="receipt"><div class="header"><h2>Toko Sepatu AN-NUR</h2><p>CETAK STRUK</p><hr></div><div class="section"><p><strong>Tanggal:</strong> ' + (t.tanggal || '-') + '</p><p><strong>Kasir:</strong> ' + (t.kasir || 'Tidak diketahui') + '</p><p><strong>Metode Bayar:</strong> ' + (t.label_bayar || t.metode_bayar || 'tunai') + '</p>' + ((t.metode_bayar === 'transfer' && t.channel) ? '<p><strong>Channel:</strong> ' + (t.channel_label || t.channel) + '</p>' : '') + '</div><div class="section"><h4>Daftar Barang:</h4><table class="table table-sm">' + items + '</table></div><div class="section total"><p><strong>TOTAL:</strong> ' + formatRp(t.total_harga) + '</p></div></div></body></html>';
+
+                var printWindow = window.open('', '_blank');
+                if (!printWindow) return;
+                printWindow.document.write(receiptHtml);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+            }
+
+            if (!idTrx || !token) { bukaPrintLokal(); return; }
+
+            fetch('/api/transactions/' + encodeURIComponent(idTrx) + '/receipt?format=pdf', {
+                headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/pdf' }
+            })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.blob();
+                })
+                .then(function (blob) {
+                    var url = URL.createObjectURL(blob);
+                    // Force download PDF (bukan buka tab baru).
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'struk-' + idTrx + '.pdf';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+                })
+                .catch(function (err) { console.warn('PDF API gagal:', err); bukaPrintLokal(); });
+        }, 250);
+    });
     </script>
 </body>
 </html>
