@@ -176,10 +176,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
     |         varian_id boleh alias (variant_id / product_variant_id), jumlah boleh
     |         qty / quantity. Kiriman lama metode_bayar=qris dianggap transfer+qris.
     | Total dihitung ulang dari product_variants.price, bukan dari body request.
-    | UI kasir memanggilnya SETELAH POST /api/checkout sukses (#42), sebagai jejak
+    | UI kasir memanggilnya SETELAH POST /api/checkout (#42), sebagai jejak
     | transaksi; kasir maupun Owner boleh memanggil.
+    |
+    | Issue #33 — Cetak Struk API.
+    |   GET /api/transactions/{id}/receipt           JSON detail struk
+    |   GET /api/transactions/{id}/receipt?format=pdf  file PDF struk (inline)
+    | Kasir hanya boleh membuka struk miliknya sendiri; Owner semua.
     */
     Route::post('/transactions', [TransactionController::class, 'store'])->name('api.transactions.store');
+    Route::get('/transactions/{id}/receipt', [TransactionController::class, 'receipt'])
+        ->whereNumber('id')
+        ->name('api.transactions.receipt');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
@@ -196,3 +204,4 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::apiResource('users', UserController::class);
 });
+
