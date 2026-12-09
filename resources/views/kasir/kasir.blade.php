@@ -85,15 +85,44 @@
                         <span class="fw-bold text-dark" style="font-size: 13px;">Metode Bayar</span>
                     </div>
                     <div class="row g-2 mb-3" id="metodeBayarRow">
-                        <div class="col-4">
+                        <div class="col-6">
                             <button class="btn w-100 wf-btn-dark py-2 shadow-sm" style="font-size: 13px;">Tunai</button>
                         </div>
-                        <div class="col-4">
+                        <div class="col-6">
                             <button class="btn w-100 wf-btn-light py-2 shadow-sm" style="font-size: 13px;">Transfer</button>
                         </div>
-                        <div class="col-4">
-                            <button class="btn w-100 wf-btn-light py-2 shadow-sm" style="font-size: 13px;">QRIS</button>
+                    </div>
+
+                    <!-- Issue #44: panel Transfer — tampil hanya saat metode Transfer dipilih.
+                         Pilihan channel: QRIS, DANA, OVO, GoPay, ShopeePay, BRI, BCA, Mandiri, BNI.
+                         Gambar tiap channel dibaca dari public/aset/<channel>.png,
+                         mis. qris.png untuk QRIS dan dana.png untuk DANA. -->
+                    <div id="panelTransfer" class="wf-box-solid p-3 mb-3 bg-white shadow-sm d-none">
+                        <span class="fw-bold text-muted d-block mb-2" style="font-size: 13px;">PILIH TUJUAN TRANSFER</span>
+                        <div class="row g-2" id="channelRow">
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-dark py-2 shadow-sm" data-channel="qris" style="font-size: 12px;">QRIS</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="dana" style="font-size: 12px;">DANA</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="ovo" style="font-size: 12px;">OVO</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="gopay" style="font-size: 12px;">GoPay</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="shopeepay" style="font-size: 12px;">ShopeePay</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bri" style="font-size: 12px;">BRI</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bca" style="font-size: 12px;">BCA</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="mandiri" style="font-size: 12px;">Mandiri</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bni" style="font-size: 12px;">BNI</button></div>
                         </div>
+
+                        <!-- Gambar/QR channel aktif. File: public/aset/<channel>.png
+                             (qris.png, dana.png, ovo.png, gopay.png, shopeepay.png,
+                              bri.png, bca.png, mandiri.png, bni.png) -->
+                        <div id="panelChannel" class="text-center mt-3 d-none">
+                            <span class="fw-bold text-muted d-block mb-2" style="font-size: 13px;" id="channelJudul">SCAN QRIS</span>
+                            <img id="imgChannel" src="" alt=""
+                                 style="max-width: 220px; width: 100%; border-radius: 10px; border: 1px solid var(--gold-border, #e5d9b8);">
+                            <div id="channelTanpaGambar" class="text-danger small d-none mt-2"></div>
+                        </div>
+
+                        <div class="fw-bold text-dark text-center mt-3" style="font-size: 15px;">Total: <span id="qrisTotal">Rp 0</span></div>
+                        <div class="text-muted text-center" style="font-size: 12px;">Silakan bayar sesuai pilihan di atas, lalu tekan BAYAR &amp; CETAK.</div>
                     </div>
 
                     <div class="wf-box-solid p-3 mb-3 bg-white shadow-sm">
@@ -208,7 +237,8 @@
         var API = {
             checkout: '/api/checkout',
             validasi: '/api/checkout/validasi',
-            drafts: '/api/transaction-drafts'   // Issue #43 — Draf Transaksi
+            drafts: '/api/transaction-drafts',  // Issue #43 — Draf Transaksi
+            transactions: '/api/transactions'   // Issue #44 — Simpan record transaksi
         };
         var URL_TRANSAKSI = document.body.dataset.transaksiUrl;
         var URL_LOGIN = document.body.dataset.loginUrl;
@@ -335,6 +365,10 @@
             if (subtotalEl) subtotalEl.textContent = formatRp(total);
             if (totalEl) totalEl.textContent = formatRp(total);
 
+            // Issue #44: panel QRIS ikut menampilkan total.
+            var qrisTotalEl = document.getElementById('qrisTotal');
+            if (qrisTotalEl) qrisTotalEl.textContent = formatRp(total);
+
             daftar.onclick = function (e) {
                 var btn = e.target.closest('button');
                 if (!btn) return;
@@ -377,21 +411,98 @@
             };
         }
 
-        // Pilih metode bayar (Tunai / Transfer / QRIS) -> tombol jadi aktif/nonaktif.
+        // Pilih metode bayar (Tunai / Transfer). Transfer membuka pilihan channel:
+        // QRIS, DANA, OVO, GoPay, ShopeePay, BRI, BCA, Mandiri, BNI (Issue #44).
         var metodeBayar = 'tunai';
-        function aturMetodeBayar() {
-            var tombol = document.querySelectorAll('#metodeBayarRow button');
+        var channelBayar = 'qris';
+
+        // Label channel untuk struk (sama dengan Transaction::CHANNELS di BE).
+        var CHANNEL_LABEL = {
+            qris: 'QRIS', dana: 'DANA', ovo: 'OVO', gopay: 'GoPay', shopeepay: 'ShopeePay',
+            bri: 'BRI', bca: 'BCA', mandiri: 'Mandiri', bni: 'BNI'
+        };
+
+        function labelBayar() {
+            return metodeBayar === 'transfer'
+                ? 'Transfer (' + (CHANNEL_LABEL[channelBayar] || channelBayar) + ')'
+                : 'Tunai';
+        }
+
+        function sorotTombol(tombol, aktif) {
+            tombol.forEach(function (b) {
+                b.classList.remove('wf-btn-dark');
+                b.classList.add('wf-btn-light');
+            });
+            aktif.classList.remove('wf-btn-light');
+            aktif.classList.add('wf-btn-dark');
+        }
+
+        // Tampilkan gambar channel aktif. File dibaca dari public/aset/<channel>.png:
+        //   qris.png, dana.png, ovo.png, gopay.png, shopeepay.png,
+        //   bri.png, bca.png, mandiri.png, bni.png
+        // Bila file belum ada, tampilkan petunjuk lokasi (bukan gambar kosong/error).
+        function tampilChannel() {
+            var panel = document.getElementById('panelChannel');
+            var img = document.getElementById('imgChannel');
+            var judul = document.getElementById('channelJudul');
+            var hint = document.getElementById('channelTanpaGambar');
+            if (!panel || !img) return;
+
+            var aktif = metodeBayar === 'transfer';
+            panel.classList.toggle('d-none', !aktif);
+            if (!aktif) return;
+
+            var label = CHANNEL_LABEL[channelBayar] || String(channelBayar).toUpperCase();
+            img.alt = label + ' An-Nur';
+            img.classList.remove('d-none');
+            if (judul) judul.textContent = 'SCAN / BAYAR KE ' + label;
+            if (hint) { hint.textContent = ''; hint.classList.add('d-none'); }
+
+            img.onerror = function () {
+                img.classList.add('d-none');
+                if (hint) {
+                    hint.innerHTML = 'Gambar ' + label + ' belum ada. Taruh filenya sebagai <code>public/aset/'
+                        + channelBayar + '.png</code> lalu refresh halaman.';
+                    hint.classList.remove('d-none');
+                }
+            };
+
+            // ?v= supaya gambar tidak nyangkut di cache browser saat file diganti.
+            img.src = '/aset/' + channelBayar + '.png?v=' + Date.now();
+        }
+
+        function aturChannel() {
+            var tombol = Array.prototype.slice.call(document.querySelectorAll('#channelRow button'));
+            if (tombol.length === 0) return;
+
             tombol.forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    tombol.forEach(function (b) {
-                        b.classList.remove('wf-btn-dark');
-                        b.classList.add('wf-btn-light');
-                    });
-                    btn.classList.remove('wf-btn-light');
-                    btn.classList.add('wf-btn-dark');
-                    metodeBayar = btn.textContent.trim().toLowerCase();
+                    sorotTombol(tombol, btn);
+                    channelBayar = btn.getAttribute('data-channel') || 'qris';
+                    tampilChannel();
                 });
             });
+        }
+
+        function aturMetodeBayar() {
+            var tombol = Array.prototype.slice.call(document.querySelectorAll('#metodeBayarRow button'));
+
+            tombol.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    sorotTombol(tombol, btn);
+                    metodeBayar = btn.textContent.trim().toLowerCase();
+
+                    var panel = document.getElementById('panelTransfer');
+                    if (panel) {
+                        panel.classList.toggle('d-none', metodeBayar !== 'transfer');
+                    }
+
+                    tampilChannel();
+                });
+            });
+
+            aturChannel();
+            tampilChannel();
         }
 
         // Issue #42 langkah 1: cek stok TANPA memotong, supaya kasir tahu lebih awal.
@@ -461,6 +572,34 @@
                     }
 
                     var data = res.j.data;
+
+                    // Issue #44: checkout sudah sukses (stok terpotong) -> simpan
+                    // record transaksi. Tunai tanpa channel; Transfer kirim channel
+                    // (qris/dana/ovo/gopay/shopeepay/bri/bca/mandiri/bni).
+                    // Kalau gagal simpan, struk lokal tetap ada supaya kasir tidak rugi.
+                    fetch(API.transactions, {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({
+                            items: data.item.map(function (i) {
+                                return { varian_id: i.varian_id, jumlah: i.jumlah };
+                            }),
+                            metode_bayar: metodeBayar,
+                            channel: metodeBayar === 'transfer' ? channelBayar : null,
+                            tanggal: data.transaksi.tanggal
+                        })
+                    })
+                        .then(function (r) { return r.json(); })
+                        .then(function (j) {
+                            if (j && j.success && j.data && j.data.transaksi) {
+                                data.transaksi.id_transaksi = j.data.transaksi.id;
+                                data.transaksi.label_bayar = j.data.transaksi.label_bayar || labelBayar();
+                                localStorage.setItem('annur_struk', JSON.stringify(data));
+                            }
+                        })
+                        .catch(function () {});
+
+                    data.transaksi.label_bayar = labelBayar();
                     localStorage.setItem('annur_struk', JSON.stringify(data));
                     localStorage.removeItem('annur_keranjang');
                     tulisPesan('alertSukses', res.j.message + ' Total ' + formatRp(data.transaksi.total_harga) + '.');

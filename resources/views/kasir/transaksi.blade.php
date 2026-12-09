@@ -193,7 +193,7 @@
         if (total) total.textContent = formatRp(t.total_harga);
 
         var metode = document.getElementById('metodeStruk');
-        if (metode) metode.textContent = t.metode_bayar || 'tunai';
+        if (metode) metode.textContent = t.label_bayar || t.metode_bayar || 'tunai';
 
         var sisa = document.getElementById('sisaStruk');
         if (sisa) {

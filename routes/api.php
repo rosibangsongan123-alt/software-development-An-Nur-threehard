@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockMutationController;
+use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\TransactionDraftController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -164,6 +165,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('/transaction-drafts/{id}', [TransactionDraftController::class, 'destroy'])
         ->whereNumber('id')
         ->name('api.transaction-drafts.destroy');
+
+    /*
+    | Issue #44 — Transactions & Payments API.
+    |   POST /api/transactions   simpan record transaksi yang sudah dibayar
+    |
+    | Body: { items: [{ varian_id, jumlah }, ...], metode_bayar? (tunai|transfer),
+    |         channel? (qris|dana|ovo|gopay|shopeepay|bri|bca|mandiri|bni — wajib bila
+    |         metode_bayar=transfer, diabaikan untuk tunai), tanggal? }
+    |         varian_id boleh alias (variant_id / product_variant_id), jumlah boleh
+    |         qty / quantity. Kiriman lama metode_bayar=qris dianggap transfer+qris.
+    | Total dihitung ulang dari product_variants.price, bukan dari body request.
+    | UI kasir memanggilnya SETELAH POST /api/checkout sukses (#42), sebagai jejak
+    | transaksi; kasir maupun Owner boleh memanggil.
+    */
+    Route::post('/transactions', [TransactionController::class, 'store'])->name('api.transactions.store');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
