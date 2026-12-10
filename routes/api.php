@@ -197,6 +197,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/transactions/{id}/receipt', [TransactionController::class, 'receipt'])
         ->whereNumber('id')
         ->name('api.transactions.receipt');
+    Route::post('/transactions/{id}/void', [TransactionController::class, 'voidTransaction'])
+        ->whereNumber('id')
+        ->name('api.transactions.void');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).

@@ -144,7 +144,7 @@
                         <button type="button" id="btnBayar" class="btn wf-btn-dark py-3 shadow-sm text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR &amp; CETAK</button>
                         <div class="row g-2">
                             <div class="col-6">
-                                <button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
+                                <button type="button" id="btnBatal" class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
                             </div>
                             <div class="col-6">
                                 <button type="button" id="btnSimpanDraft" class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">
@@ -836,7 +836,41 @@
         var btnBayar = document.getElementById('btnBayar');
         if (btnBayar) btnBayar.addEventListener('click', bayar);
 
+        var btnBatal = document.getElementById('btnBatal');
+        if (btnBatal) btnBatal.addEventListener('click', batal);
+
         var btnDraft = document.getElementById('btnSimpanDraft');
+
+        function batal() {
+            if (!confirm('Batalkan transaksi ini? Keranjang akan dikosongkan.')) return;
+
+            localStorage.removeItem('annur_keranjang');
+            localStorage.removeItem('annur_draft_dipakai');
+
+            // Reset metode bayar ke tunai
+            metodeBayar = 'tunai';
+            var tombolMetode = Array.prototype.slice.call(document.querySelectorAll('#metodeBayarRow button'));
+            if (tombolMetode.length >= 2) {
+                sorotTombol(tombolMetode, tombolMetode[0]); // Tunai = index 0
+            }
+            var panel = document.getElementById('panelTransfer');
+            if (panel) panel.classList.add('d-none');
+            tampilChannel();
+
+            // Bersihkan pesan
+            bersihkanPesan();
+            bersihkanPesanDraf();
+
+            // Re-render keranjang (kosong)
+            renderKeranjang();
+
+            // Hapus input nama draf
+                    var inputDraf = document.getElementById('inputNamaDraf');
+                    if (inputDraf) inputDraf.value = '';
+        
+                    // Redirect ke dashboard setelah batal
+                    window.location.href = '{{ route("kasir.dashboard") }}';
+        }
         if (btnDraft) btnDraft.addEventListener('click', simpanDraft);
 
         var btnRefresh = document.getElementById('btnMuatUlangDraf');
