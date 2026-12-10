@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
+use App\Http\Controllers\Api\CashClosingController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
@@ -125,6 +126,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::post('/stock-opname', [StockMutationController::class, 'opname'])->name('api.stock-opname');
     Route::get('/stock-mutations', [StockMutationController::class, 'index'])->name('api.stock-mutations');
+
+    /*
+    | Issue #34 — Daily Cash Closing API.
+    |   GET  /api/cash-closing?date=YYYY-MM-DD   rekap kas (sistem vs fisik)
+    |   POST /api/cash-closing                   simpan tutup kasir harian
+    */
+    Route::get('/cash-closing', [CashClosingController::class, 'show'])->name('api.cash-closing.show');
+    Route::post('/cash-closing', [CashClosingController::class, 'store'])->name('api.cash-closing.store');
 
     /*
     | Issue #42 — Validasi & Pemotongan Stok saat checkout.
