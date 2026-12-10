@@ -219,4 +219,51 @@ class TransactionController extends Controller
             'data' => ['transaksi' => $transaksi],
         ], 200);
     }
+
+    /**
+     * POST /api/transactions/{id}/void  void a transaction, return stock, log action.
+     *
+     * Reference number #35 (pencil icon).
+     */
+    public function voidTransaction(Request $request, $id): JsonResponse
+    {
+        $transaction = \App\Models\Transaction::with(['items'])->findOrFail($id);
+
+        if ($transaction->voided_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Transaksi sudah dibatalkan.',
+            ], 422);
+        }
+
+        // Kembalikan stok ke setiap varian dan catat mutasi masuk (alasan void).
+        foreach ($transaction->items as $item) {
+            $variant = \App\Models\ProductVariant::find($item['varian_id']);
+            if ($variant) {
+                $variant->stock = (($variant->stock ?? 0) + (int) $item['jumlah']);
+                $variant->save();
+
+                $variant->stockMutations()->create([
+                    'type'      => 'in',
+                    'reason'    => 'void',
+                    'quantity'  => (int) $item['jumlah'],
+                    'note'      => "Void transaksi #{$transaction->id}",
+                    'tanggal'   => now()->toDateString(),
+                ]);
+            }
+        }
+
+        // Tandai transaksi sebagai voided.
+        $transaction->voided_at = now();
+        $transaction->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Transaksi dibatalkan, stok dikembalikan.',
+            'data'    => [
+                'id'        => $transaction->id,
+                'voided_at' => (string) $transaction->voided_at,
+            ],
+        ]);
+    }
 }
