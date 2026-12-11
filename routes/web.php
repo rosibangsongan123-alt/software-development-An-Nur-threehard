@@ -65,6 +65,17 @@ Route::view('/owner/stok-opname', 'owner.stok_opname')->name('owner.stok-opname'
 // daftar_stok.blade.php tidak blank.
 Route::redirect('/owner/stok_opname.php', '/owner/stok-opname');
 
+// Halaman Tambah Produk & Edit Produk (mock FE UI).
+Route::view('/tambah_produk', 'owner.tambah_produk')->name('owner.tambah_produk');
+Route::get('/edit_produk/{id}', function ($id) {
+    return view('owner.edit_produk', ['id' => $id]);
+})->name('owner.edit_produk');
+
+// Alias URL lama mock .php supaya link sidebar tidak blank.
+Route::redirect('/tambah_produk.php', '/tambah_produk');
+Route::redirect('/edit_produk.php', '/edit_produk');
+Route::redirect('/kelola_produk.php', '/owner/produk');
+
 // === Halaman Kasir (UI kasir) ===
 // View Blade sederhana; data transaksi diambil lewat /api/* dengan token
 // kasir dari localStorage (diakses setelah login via /api/login).
