@@ -47,7 +47,7 @@
                 <p class="text-muted mb-0 small">Masukkan informasi lengkap produk sepatu</p>
             </div>
 
-            <form action="kelola_produk.php" method="POST" enctype="multipart/form-data">
+            <form id="formTambahProduk" method="POST" enctype="multipart/form-data">
                 <div class="wf-box-solid p-4 p-md-5 mb-4 bg-white shadow-sm rounded-4">
                     
                     <!-- Input Unggah Foto Produk -->
@@ -99,7 +99,31 @@
             </form>
         </main>
     </div>
-    <!-- Bootstrap 5 JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.getElementById('formTambahProduk').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const fd = new FormData(this);
+        const token = localStorage.getItem('annur_token');
+        if (!token) { alert('Login dulu coy'); return; }
+        try {
+            const res = await fetch('/api/products', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Accept': 'application/json',
+                },
+                body: fd
+            });
+            const result = await res.json();
+            if (result.success) {
+                window.location.href = '/owner/produk';
+            } else {
+                alert(result.message || 'Gagal tambah produk');
+            }
+        } catch (err) {
+            alert('Network error. Coba lagi.');
+        }
+    });
+    </script>
 </body>
 </html>

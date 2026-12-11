@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\CashClosingController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
@@ -215,5 +216,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
     | Owner tidak bisa mengubah role/nonaktifkan/menghapus akun dirinya sendiri.
     */
     Route::apiResource('users', UserController::class);
+
+    /*
+    | Issue #36 — CRUD Pengeluaran Operasional.
+    |   GET    /api/expenses           daftar (paginasi + filter category, expense_date, branch_id)
+    |   POST   /api/expenses           tambah (Owner)
+    |   GET    /api/expenses/{id}     detail
+    |   PUT    /api/expenses/{id}     ganti penuh (Owner)
+    |   DELETE /api/expenses/{id}     hapus (Owner)
+    */
+    Route::apiResource('expenses', ExpenseController::class);
 });
 
