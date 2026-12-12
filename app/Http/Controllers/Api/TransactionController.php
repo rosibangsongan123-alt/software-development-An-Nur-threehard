@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\ProductVariant;
 use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
@@ -73,6 +74,7 @@ class TransactionController extends Controller
                 Rule::in(array_keys(Transaction::CHANNELS)),
             ],
             'tanggal' => 'nullable|date',
+            'branch_id' => 'nullable|integer|exists:branches,id',
         ], [
             'items.required' => 'Kirim isi keranjang (minimal 1 item).',
             'items.*.varian_id.exists' => 'Ada varian yang tidak dikenal di database.',
@@ -122,9 +124,16 @@ class TransactionController extends Controller
 
         $user = $request->user();
 
+        // Owner tidak punya branch_id. Kalau dibiarkan NULL, transaksi tidak masuk
+        // hitungan cabang mana pun (kartu per cabang jadi Rp0). Pakai cabang dari
+        // request, atau cabang pertama, atau cabang kasir kalau ada.
+        $branchId = $request->input('branch_id')
+            ?? $user?->branch_id
+            ?? Branch::query()->orderBy('id')->value('id');
+
         $trx = Transaction::create([
             'user_id' => $user?->id,
-            'branch_id' => $user?->branch_id,
+            'branch_id' => $branchId,
             'metode_bayar' => $metode,
             'channel' => $channel,
             'total' => $total,
