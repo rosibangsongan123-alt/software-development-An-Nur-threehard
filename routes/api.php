@@ -2,12 +2,16 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
+use App\Http\Controllers\Api\CashClosingController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\OmsetController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockMutationController;
+use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\TransactionDraftController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +32,21 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('api.login');
+
+/*
+| Issue #57 — Lupa & Reset Kata Sandi (publik, belum login).
+|   POST /api/forgot-password  email -> buat token + email tautan reset (#59)
+|   POST /api/reset-password   email + token + password baru -> ganti password (#60)
+| Dibatasi throttle:forgot-password (1/menit per IP+email, lihat AppServiceProvider).
+| Balasan forgot-password selalu sama supaya tidak membocorkan email yang terdaftar.
+*/
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+    ->middleware('throttle:forgot-password')
+    ->name('api.forgot-password');
+
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:forgot-password')
+    ->name('api.reset-password');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
@@ -126,6 +145,24 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/stock-mutations', [StockMutationController::class, 'index'])->name('api.stock-mutations');
 
     /*
+    | Issue #34 — Daily Cash Closing API.
+    |   GET  /api/cash-closing?date=YYYY-MM-DD   rekap kas (sistem vs fisik)
+    |   POST /api/cash-closing                   simpan tutup kasir harian
+    */
+    Route::get('/cash-closing', [CashClosingController::class, 'show'])->name('api.cash-closing.show');
+    Route::post('/cash-closing', [CashClosingController::class, 'store'])->name('api.cash-closing.store');
+
+    /*
+    | Omset harian — total nilai penjualan dari tabel transactions.
+    | GET /api/omset?date=YYYY-MM-DD
+    | GET /api/omset/branch/{id}?date=YYYY-MM-DD  detail transaksi per cabang
+    | GET /api/omset/chart?date=YYYY-MM-DD&filter=minggu  grafik penjualan per periode
+    */
+    Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
+    Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
+    Route::get('/omset/branch/{id}', [OmsetController::class, 'transactions'])->whereNumber('id')->name('api.omset.transactions');
+
+    /*
     | Issue #42 — Validasi & Pemotongan Stok saat checkout.
     |   POST /api/checkout           cek stok -> tolak bila kurang -> potong stok
     |                                otomatis + catat stock_mutations (reason=terjual)
@@ -143,6 +180,53 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('api.checkout');
     Route::post('/checkout/validasi', [CheckoutController::class, 'validasi'])->name('api.checkout.validasi');
+
+    /*
+    | Issue #43 — Draf Transaksi API (menyimpan transaksi tertunda).
+    |   GET    /api/transaction-drafts          daftar draf (?page, ?per_page,
+    |                                                  ?search, ?user_id, ?branch_id)
+    |   POST   /api/transaction-drafts          simpan keranjang jadi draf, `201`
+    |   DELETE /api/transaction-drafts/{id}     hapus satu draf
+    |
+    | Body POST: { name?, items: [{ varian_id, jumlah }, ...], metode_bayar?, catatan? }
+    |            varian_id boleh alias (variant_id / product_variant_id), jumlah
+    |            boleh qty / quantity; duplikat varian digabung jumlahnya.
+    | Efek: menulis transaction_drafts saja. Stok TIDAK dipotong — pemotongan baru
+    | terjadi saat draf dimuat ke keranjang lalu dibayar via POST /api/checkout (#42).
+    | Total dihitung dari product_variants.price, bukan dari body request.
+    | Kasir hanya melihat/menghapus draf miliknya; Owner melihat semua draf.
+    */
+    Route::get('/transaction-drafts', [TransactionDraftController::class, 'index'])->name('api.transaction-drafts.index');
+    Route::post('/transaction-drafts', [TransactionDraftController::class, 'store'])->name('api.transaction-drafts.store');
+    Route::delete('/transaction-drafts/{id}', [TransactionDraftController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('api.transaction-drafts.destroy');
+
+    /*
+    | Issue #44 — Transactions & Payments API.
+    |   POST /api/transactions   simpan record transaksi yang sudah dibayar
+    |
+    | Body: { items: [{ varian_id, jumlah }, ...], metode_bayar? (tunai|transfer),
+    |         channel? (qris|dana|ovo|gopay|shopeepay|bri|bca|mandiri|bni — wajib bila
+    |         metode_bayar=transfer, diabaikan untuk tunai), tanggal? }
+    |         varian_id boleh alias (variant_id / product_variant_id), jumlah boleh
+    |         qty / quantity. Kiriman lama metode_bayar=qris dianggap transfer+qris.
+    | Total dihitung ulang dari product_variants.price, bukan dari body request.
+    | UI kasir memanggilnya SETELAH POST /api/checkout (#42), sebagai jejak
+    | transaksi; kasir maupun Owner boleh memanggil.
+    |
+    | Issue #33 — Cetak Struk API.
+    |   GET /api/transactions/{id}/receipt           JSON detail struk
+    |   GET /api/transactions/{id}/receipt?format=pdf  file PDF struk (inline)
+    | Kasir hanya boleh membuka struk miliknya sendiri; Owner semua.
+    */
+    Route::post('/transactions', [TransactionController::class, 'store'])->name('api.transactions.store');
+    Route::get('/transactions/{id}/receipt', [TransactionController::class, 'receipt'])
+        ->whereNumber('id')
+        ->name('api.transactions.receipt');
+    Route::post('/transactions/{id}/void', [TransactionController::class, 'voidTransaction'])
+        ->whereNumber('id')
+        ->name('api.transactions.void');
 
     /*
     | Issue #9 — CRUD User (Kelola Akun Kasir).
@@ -165,12 +249,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     |                                       + per_cabang untuk owner
     |   GET /api/omset/chart?filter=...     series grafik (hari|minggu|bulan|tahun)
     |   GET /api/omset/branch/{id}          semua transaksi satu cabang pada tanggal itu
-    |
-    | Kasir hanya menerima agregat miliknya sendiri; owner semua.
+    *
+    * Kasir hanya menerima agregat miliknya sendiri; owner semua.
     */
     Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
-    Route::get('/omset/sempurna', [OmsetController::class, 'sempurna'])->name('api.omset.sempurna');
     Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
-    Route::get('/omset/branch/{branchId}', [OmsetController::class, 'transactions'])->name('api.omset.branch');
-    Route::get('/omset/branch/{branchId}/all', [OmsetController::class, 'allTransactions'])->name('api.omset.allTransactions');
+    Route::get('/omset/branch/{id}', [OmsetController::class, 'transactions'])->whereNumber('id')->name('api.omset.transactions');
+
+    /*
+    | Issue #36 — CRUD Pengeluaran Operasional.
+    |   GET    /api/expenses           daftar (paginasi + filter category, expense_date, branch_id)
+    |   POST   /api/expenses           tambah (Owner)
+    |   GET    /api/expenses/{id}     detail
+    |   PUT    /api/expenses/{id}     ganti penuh (Owner)
+    |   DELETE /api/expenses/{id}     hapus (Owner)
+    */
+    Route::apiResource('expenses', ExpenseController::class);
 });
+

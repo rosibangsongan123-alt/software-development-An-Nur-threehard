@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Omset & Grafik Penjualan.
@@ -14,501 +15,184 @@ use Illuminate\Support\Facades\DB;
  * GET /api/omset              total omset satu tanggal (?date=YYYY-MM-DD)
  * GET /api/omset/chart?filter=... series grafik (hari|minggu|bulan|tahun)
  * GET /api/omset/branch/{id}  semua transaksi satu cabang pada tanggal itu
- *
- * Sumber angka = tabel `transactions` (kolom `total`), BUKAN hitung ulang
- * stock_mutations. Kartu "Total Omset Hari Ini" dan bar grafik jadi selalu
- * sinkron karena membaca baris yang sama. Transaksi void diabaikan.
- * Kasir hanya menerima transaksi cabangnya; owner semua.
  */
 class OmsetController extends Controller
 {
-    /**
-     * Query dasar transaksi sah (belum di-void) + batas akses user.
-     */
-    private function baseQuery(Request $request)
-    {
-        $user = $request->user();
-        $q = DB::table('transactions')->whereNull('voided_at');
-
-        if ($user && $user->role !== 'owner' && $user->branch_id) {
-            $q->where('branch_id', $user->branch_id);
-        }
-
-        return $q;
-    }
-
-    private function namaUser($id): string
-    {
-        return $id ? (string) (DB::table('users')->where('id', (int) $id)->value('name') ?: '-') : '-';
-    }
-
-    private function namaCabang($id): string
-    {
-        return $id ? (string) (DB::table('branches')->where('id', (int) $id)->value('name') ?: '-') : '-';
-    }
-
-    /**
-     * ID cabang pertama (terkecil) — dipakai untuk menampung baris lama
-     * yang branch_id-nya NULL (transaksi owner sebelum perbaikan).
-     */
-    private function cabangPertama(): int
-    {
-        return (int) DB::table('branches')->min('id');
-    }
-
-    private function tanggalIndo($value): string
-    {
-        static $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        $d = Carbon::parse($value);
-
-        return $d->day . ' ' . $bulan[(int) $d->month] . ' ' . $d->year;
-    }
-
-    /**
-     * GET /api/omset
-     *
-     * Total omset satu tanggal (+ per_cabang bila ?per_cabang).
-     */
+    /** GET /api/omset — total omset hari ini (dari tabel transactions). */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $date = (string) $request->query('date', now()->toDateString());
-        $isOwner = $user && $user->role === 'owner';
+        $tanggal = Carbon::parse($request->query('date', now()->toDateString()))->toDateString();
+        $branchId = $request->query('branch_id');
 
-        $rows = $this->baseQuery($request)
-            ->whereDate('tanggal', $date)
-            ->orderByDesc('id')
-            ->get();
-
-        $cabangPertama = $this->cabangPertama();
-
-        // branch_id NULL = transaksi owner lama sebelum perbaikan. Hitung ke
-        // cabang pertama supaya kartu cabang tidak kosong dan namanya ada.
-        $effBranch = function ($bid) use ($cabangPertama) {
-            $bid = (int) $bid;
-
-            return $bid > 0 ? $bid : $cabangPertama;
+        // Owner bisa filter by branch_id; kasir hanya lihat transaksinya sendiri.
+        $scope = function () use ($user, $tanggal, $branchId) {
+            return Transaction::query()
+                ->whereDate('tanggal', $tanggal)
+                ->when($user !== null && !$user->isOwner(), fn ($q) => $q->where('user_id', $user->id))
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', (int) $branchId));
         };
 
-        $rincian = [];
-        foreach ($rows as $t) {
-            $items = json_decode((string) $t->items, true) ?: [];
-            $detail = [];
-            foreach ($items as $it) {
-                $detail[] = ($it['nama'] ?? ($it['sku'] ?? 'Produk')) . ' x' . ($it['jumlah'] ?? 0);
-            }
+        $totalOmset = (int) $scope()->sum('total');
+        $jumlahTransaksi = (int) $scope()->count();
 
-            $rincian[] = [
-                'id' => $t->id,
-                'tanggal' => $this->tanggalIndo($t->tanggal),
-                'sku' => implode(', ', $detail) ?: '-',
-                'kasir' => $this->namaUser($t->user_id),
-                'cabang' => $this->namaCabang($effBranch($t->branch_id)),
-                'jumlah' => (int) $t->jumlah_unit,
-                'harga_satuan' => (int) $t->total,
-                'subtotal' => (int) $t->total,
-                'label_bayar' => $t->metode_bayar === 'transfer'
-                    ? ('Transfer' . ($t->channel ? ' ' . strtoupper((string) $t->channel) : ''))
-                    : 'Tunai',
-            ];
-        }
+        // Kalau owner dan tidak filter branch: hitung per cabang untuk dropdown/kartu
+        $perCabang = [];
+        if ($user !== null && $user->isOwner() && $branchId === null) {
+            // Transaksi lama / transaksi Owner bisa tersimpan branch_id NULL.
+            // Supaya angka per cabang tidak Rp0 semua, baris NULL dihitung ke cabang pertama.
+            $defaultBranchId = (int) Branch::query()->orderBy('id')->value('id');
 
-        $data = [
-            'tanggal' => $date,
-            'total_omset' => (int) $rows->sum('total'),
-            'jumlah_transaksi' => count($rincian),
-            'rincian' => $rincian,
-        ];
-
-        if ($isOwner) {
-            // Halaman Total Omset selalu butuh rincian per cabang untuk kartu.
-            // Semua cabang dikirim (walau omset 0) supaya nama cabang selalu ada.
-            $perCabang = [];
-            foreach (DB::table('branches')->orderBy('id')->get() as $b) {
-                $perCabang[(int) $b->id] = [
-                    'id' => (int) $b->id,
-                    'nama' => (string) $b->name,
-                    'cabang_id' => (int) $b->id,
-                    'cabang' => (string) $b->name,
-                    'total_omset' => 0,
-                    'jumlah_transaksi' => 0,
-                ];
-            }
-
-            foreach ($rows as $t) {
-                $bid = $effBranch($t->branch_id);
-                if (! isset($perCabang[$bid])) {
-                    $perCabang[$bid] = [
-                        'id' => $bid,
-                        'nama' => $this->namaCabang($bid),
-                        'cabang_id' => $bid,
-                        'cabang' => $this->namaCabang($bid),
-                        'total_omset' => 0,
-                        'jumlah_transaksi' => 0,
+            $perCabang = Branch::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get()
+                ->map(function ($cabang) use ($tanggal, $defaultBranchId) {
+                    $scope = fn ($q) => $q->whereDate('tanggal', $tanggal)->where(function ($qq) use ($cabang, $defaultBranchId) {
+                        $qq->where('branch_id', $cabang->id);
+                        if ((int) $cabang->id === $defaultBranchId) {
+                            $qq->orWhereNull('branch_id');
+                        }
+                    });
+                    $total = Transaction::query()->where($scope)->sum('total');
+                    $count = Transaction::query()->where($scope)->count();
+                    return [
+                        'id' => $cabang->id,
+                        'nama' => $cabang->name,
+                        'total_omset' => (int) $total,
+                        'jumlah_transaksi' => (int) $count,
                     ];
-                }
-                $perCabang[$bid]['total_omset'] += (int) $t->total;
-                $perCabang[$bid]['jumlah_transaksi']++;
-            }
-            $data['per_cabang'] = array_values($perCabang);
+                })
+                ->toArray();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Total omset berhasil diambil.',
-            'data' => $data,
-        ], 200);
-    }
-
-    /**
-<<<<<<< HEAD
-     * GET /api/omset/sempurna — total omset seluruh masa (tanpa filter tanggal).
-     */
-    public function sempurna(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $q = DB::table('transactions')->whereNull('voided_at');
-
-        if ($user && $user->role !== 'owner' && $user->branch_id) {
-            $q->where('branch_id', $user->branch_id);
-        }
-
-        $total = (int) $q->sum('total');
-        $jumlah = (int) $q->count();
-
-        // Per cabang all-time (hanya owner).
-        $perCabangAll = [];
-        if ($user && $user->role === 'owner') {
-            $cabangPertama = $this->cabangPertama();
-            foreach (DB::table('branches')->orderBy('id')->get() as $b) {
-                $perCabangAll[(int) $b->id] = [
-                    'id' => (int) $b->id,
-                    'nama' => (string) $b->name,
-                    'total_omset' => 0,
-                    'jumlah_transaksi' => 0,
-                ];
-            }
-
-            $rowsAll = DB::table('transactions')
-                ->whereNull('voided_at')
-                ->get();
-
-            $effBranch = function ($bid) use ($cabangPertama) {
-                $bid = (int) $bid;
-                return $bid > 0 ? $bid : $cabangPertama;
-            };
-
-            foreach ($rowsAll as $t) {
-                $bid = $effBranch($t->branch_id);
-                if (! isset($perCabangAll[$bid])) {
-                    $perCabangAll[$bid] = [
-                        'id' => $bid,
-                        'nama' => $this->namaCabang($bid),
-                        'total_omset' => 0,
-                        'jumlah_transaksi' => 0,
-                    ];
-                }
-                $perCabangAll[$bid]['total_omset'] += (int) $t->total;
-                $perCabangAll[$bid]['jumlah_transaksi']++;
-            }
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Total omset semua masa berhasil diambil.',
             'data' => [
-                'total_omset' => $total,
-                'jumlah_transaksi' => $jumlah,
-                'per_cabang_all' => array_values($perCabangAll),
+                'tanggal' => $tanggal,
+                'total_omset' => $totalOmset,
+                'jumlah_transaksi' => $jumlahTransaksi,
+                'per_cabang' => $perCabang,
             ],
         ], 200);
     }
 
-    /**
-=======
->>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
-     * GET /api/omset/chart?filter=hari|minggu|bulan|tahun
-     *
-     * Series grafik. Semua bucket SELALU dikirim lengkap (termasuk nol)
-     * supaya jumlah bar dan sumbu X stabil:
-     *   hari   = 24 jam hari ini            (00 .. 23)
-     *   minggu = Senin .. Minggu minggu ini
-     *   bulan  = Minggu 1 .. Minggu 5 bulan ini
-     *   tahun  = Jan .. Des tahun ini
-     */
-    public function chart(Request $request): JsonResponse
-    {
-        $filter = strtolower((string) $request->query('filter', 'minggu'));
-        if (! in_array($filter, ['hari', 'minggu', 'bulan', 'tahun'], true)) {
-            $filter = 'minggu';
-        }
-
-        $now = now();
-        $buckets = $this->buckets($filter, $now);
-
-        $from = $now->copy()->startOfDay();
-        $to = $now->copy()->endOfDay();
-
-        if ($filter === 'minggu') {
-            $from = $now->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
-            $to = $now->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay();
-        } elseif ($filter === 'bulan') {
-            $from = $now->copy()->startOfMonth();
-            $to = $now->copy()->endOfMonth()->endOfDay();
-        } elseif ($filter === 'tahun') {
-            $from = $now->copy()->startOfYear();
-            $to = $now->copy()->endOfYear()->endOfDay();
-        }
-
-        $rows = $this->baseQuery($request)
-            ->whereDate('tanggal', '>=', $from->toDateString())
-            ->whereDate('tanggal', '<=', $to->toDateString())
-            ->select('id', 'total', 'tanggal', 'created_at')
-            ->get();
-
-        foreach ($rows as $t) {
-            // Kolom tanggal tanpa jam; filter hari memakai created_at.
-            $acuan = $filter === 'hari'
-                ? Carbon::parse($t->created_at ?: $t->tanggal)
-                : Carbon::parse($t->tanggal);
-
-            $idx = $this->bucketIndex($filter, $acuan);
-            if ($idx !== null && isset($buckets[$idx])) {
-                $buckets[$idx]['total'] += (int) $t->total;
-                $buckets[$idx]['jumlah_transaksi']++;
-            }
-        }
-
-        $series = array_values(array_map(function (array $b) {
-            return [
-                'label' => $b['label'],
-                'total' => $b['total'],
-                'jumlah_transaksi' => $b['jumlah_transaksi'],
-            ];
-        }, $buckets));
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Data grafik penjualan berhasil diambil.',
-            'data' => [
-                'filter' => $filter,
-                'total_periode' => array_sum(array_column($series, 'total')),
-                'jumlah_transaksi' => array_sum(array_column($series, 'jumlah_transaksi')),
-                'series' => $series,
-            ],
-        ], 200);
-    }
-
-    /**
-     * Kerangka bucket kosong berurutan sesuai filter.
-     *
-     * @return array<int, array{label:string,total:int,jumlah_transaksi:int}>
-     */
-    private function buckets(string $filter, Carbon $now): array
-    {
-        $out = [];
-
-        if ($filter === 'hari') {
-            for ($h = 0; $h < 24; $h++) {
-                $out[$h] = ['label' => str_pad((string) $h, 2, '0', STR_PAD_LEFT), 'total' => 0, 'jumlah_transaksi' => 0];
-            }
-
-            return $out;
-        }
-
-        if ($filter === 'minggu') {
-            foreach (['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as $i => $label) {
-                $out[$i] = ['label' => $label, 'total' => 0, 'jumlah_transaksi' => 0];
-            }
-
-            return $out;
-        }
-
-        if ($filter === 'bulan') {
-            // Minggu 1..5 dalam bulan berjalan (tanggal 1-7, 8-14, dst).
-            $jumlahPekan = (int) ceil($now->daysInMonth / 7);
-            for ($w = 1; $w <= $jumlahPekan; $w++) {
-                $out[$w] = ['label' => 'Minggu ' . $w, 'total' => 0, 'jumlah_transaksi' => 0];
-            }
-
-            return $out;
-        }
-
-        foreach (['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] as $i => $label) {
-            $out[$i + 1] = ['label' => $label, 'total' => 0, 'jumlah_transaksi' => 0];
-        }
-
-        return $out;
-    }
-
-    /**
-     * Index bucket untuk satu waktu transaksi.
-     */
-    private function bucketIndex(string $filter, Carbon $waktu): ?int
-    {
-        return match ($filter) {
-            'hari' => (int) $waktu->hour,
-            'minggu' => ((int) $waktu->isoWeekday()) - 1,
-            'bulan' => (int) ceil($waktu->day / 7),
-            'tahun' => (int) $waktu->month,
-            default => null,
-        };
-    }
-
-    /**
-     * GET /api/omset/branch/{branchId}
-     * Semua transaksi satu cabang pada tanggal tertentu.
-     */
+    /** GET /api/omset/branch/{id} — detail semua transaksi satu cabang. */
     public function transactions(Request $request, int $branchId): JsonResponse
     {
         $user = $request->user();
-        if ($user && $user->role !== 'owner' && (int) $user->branch_id !== $branchId) {
+        $tanggal = Carbon::parse($request->query('date', now()->toDateString()))->toDateString();
+
+        // Kasir hanya boleh lihat cabangnya sendiri.
+        if ($user !== null && !$user->isOwner() && $user->branch_id !== $branchId) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akses ditolak.',
+                'errors' => [],
             ], 403);
         }
 
-        $date = (string) $request->query('date', now()->toDateString());
-        $cabangPertama = $this->cabangPertama();
-
-        $rows = DB::table('transactions')
-            ->whereNull('voided_at')
-            ->where(function ($q) use ($branchId, $cabangPertama) {
+        $transaksi = Transaction::query()
+            ->whereDate('tanggal', $tanggal)
+            ->where(function ($q) use ($branchId) {
                 $q->where('branch_id', $branchId);
-
-                // Baris lama branch_id NULL dihitung ke cabang pertama
-                // (filter harus sama dengan index() supaya kartu & tabel cocok).
-                if ($branchId === $cabangPertama) {
+                // Transaksi lama tanpa cabang (branch_id NULL) dianggap milik cabang pertama,
+                // sama seperti perhitungan kartu per cabang.
+                $firstId = (int) Branch::query()->orderBy('id')->value('id');
+                if ($firstId === $branchId) {
                     $q->orWhereNull('branch_id');
                 }
             })
-            ->whereDate('tanggal', $date)
+            ->with(['user:id,name'])
             ->orderByDesc('id')
-            ->limit(100)
-            ->get();
-
-        $list = [];
-        foreach ($rows as $t) {
-            $items = json_decode((string) $t->items, true) ?: [];
-            $sku = [];
-            $itemList = [];
-            foreach ($items as $it) {
-                $nama = (string) ($it['nama'] ?? ($it['sku'] ?? 'Produk'));
-                $sku[] = $nama . ' x' . ($it['jumlah'] ?? 0)
-                    . ' @ Rp ' . number_format((int) ($it['harga'] ?? 0), 0, ',', '.');
-                $itemList[] = [
-                    'nama' => $nama,
-                    'jumlah' => (int) ($it['jumlah'] ?? 0),
-                    'harga' => (int) ($it['harga'] ?? 0),
+            ->get()
+            ->map(function ($trx) {
+                return [
+                    'id' => $trx->id,
+                    'tanggal' => $trx->tanggal?->toDateString(),
+                    'kasir' => $trx->user?->name ?? '',
+                    'metode_bayar' => $trx->metode_bayar,
+                    'channel' => $trx->channel,
+                    'label_bayar' => $trx->metodeLabel(),
+                    'total' => (int) $trx->total,
+                    'jumlah_unit' => (int) $trx->jumlah_unit,
+                    'items' => $trx->items,
                 ];
-            }
-
-            $list[] = [
-                'id' => $t->id,
-                'tanggal' => $this->tanggalIndo($t->tanggal),
-                'kasir' => $this->namaUser($t->user_id),
-                'sku' => implode('<br>', $sku) ?: '-',
-                'items' => $itemList,
-                'total' => (int) $t->total,
-                'label_bayar' => $t->metode_bayar === 'transfer'
-                    ? ('Transfer' . ($t->channel ? ' ' . strtoupper((string) $t->channel) : ''))
-                    : 'Tunai',
-                'jumlah' => (int) $t->jumlah_unit,
-                'subtotal' => (int) $t->total,
-            ];
-        }
+            });
 
         return response()->json([
             'success' => true,
             'message' => 'Transaksi cabang berhasil diambil.',
             'data' => [
-                'tanggal' => $date,
-                'cabang_id' => $branchId,
-                'total_omset' => (int) $rows->sum('total'),
-                'transaksi' => $list,
+                'tanggal' => $tanggal,
+                'branch_id' => $branchId,
+                'transaksi' => $transaksi,
             ],
         ], 200);
     }
-<<<<<<< HEAD
 
-    /**
-     * GET /api/omset/branch/{id}/all — semua transaksi cabang tanpa filter tanggal.
-     */
-    public function allTransactions(Request $request, int $branchId): JsonResponse
+    /** GET /api/omset/chart — data grafik penjualan per bucket filter (hari/minggu/bulan/tahun). */
+    public function chart(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user && $user->role !== 'owner' && (int) $user->branch_id !== $branchId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses ditolak.',
-            ], 403);
+        $filter = (string) $request->query('filter', 'minggu');
+        $ref = Carbon::parse($request->query('date', now()->toDateString()));
+
+        if (!in_array($filter, ['hari', 'minggu', 'bulan', 'tahun'], true)) {
+            $filter = 'minggu';
         }
 
-        $cabangPertama = $this->cabangPertama();
-
-        $rows = DB::table('transactions')
-            ->whereNull('voided_at')
-            ->where(function ($q) use ($branchId, $cabangPertama) {
-                $q->where('branch_id', $branchId);
-                if ($branchId === $cabangPertama) {
-                    $q->orWhereNull('branch_id');
-                }
-            })
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id')
-            ->get();
-
-        // Hitung omset hari ini untuk cabang ini
-        $today = now()->toDateString();
-        $todayTotal = DB::table('transactions')
-            ->whereNull('voided_at')
-            ->where(function ($q) use ($branchId, $cabangPertama) {
-                $q->where('branch_id', $branchId);
-                if ($branchId === $cabangPertama) {
-                    $q->orWhereNull('branch_id');
-                }
-            })
-            ->whereDate('tanggal', $today)
-            ->sum('total');
-
-        $list = [];
-        foreach ($rows as $t) {
-            $items = json_decode((string) $t->items, true) ?: [];
-            $sku = [];
-            foreach ($items as $it) {
-                $nama = (string) ($it['nama'] ?? ($it['sku'] ?? 'Produk'));
-                $sku[] = $nama . ' x' . ($it['jumlah'] ?? 0);
+        $buckets = [];
+        if ($filter === 'minggu') {
+            // Senin–Minggu minggu ini (Asia/Jakarta via app timezone)
+            $start = $ref->copy()->startOfWeek(Carbon::MONDAY);
+            $labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+            for ($i = 0; $i < 7; $i++) {
+                $buckets[] = ['label' => $labels[$i], 'start' => $start->copy()->addDays($i), 'end' => $start->copy()->addDays($i)];
             }
-
-            // Format: DD MMM YYYY, HH:MM
-            $d = Carbon::parse($t->tanggal);
-            $jam = $d->format('H:i');
-
-            $list[] = [
-                'id' => $t->id,
-                'tanggal' => $this->tanggalIndo($t->tanggal),
-                'jam' => $jam,
-                'kasir' => $this->namaUser($t->user_id),
-                'item' => implode(', ', $sku) ?: '-',
-                'total' => (int) $t->total,
-                'label_bayar' => $t->metode_bayar === 'transfer'
-                    ? ('Transfer' . ($t->channel ? ' ' . strtoupper((string) $t->channel) : ''))
-                    : 'Tunai',
-            ];
+        } elseif ($filter === 'bulan') {
+            $start = $ref->copy()->startOfMonth();
+            for ($w = 0; $w < 4; $w++) {
+                $s = $start->copy()->addWeeks($w);
+                $e = $s->copy()->addDays(6)->min($ref->copy()->endOfMonth());
+                $buckets[] = ['label' => 'Minggu '.($w + 1), 'start' => $s, 'end' => $e];
+            }
+        } elseif ($filter === 'tahun') {
+            $buckets = [];
+            foreach ([1,3,5,7,9,11] as $m) {
+                $labelsMap = [1=>'Jan',3=>'Mar',5=>'Mei',7=>'Jul',9=>'Sep',11=>'Nov'];
+                $monthYear = $ref->copy()->month($m);
+                $buckets[] = ['label' => $labelsMap[$m], 'start' => $monthYear->copy()->startOfMonth(), 'end' => $monthYear->copy()->endOfMonth()];
+            }
+        } else { // hari: 7 hari terakhir
+            $labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+            for ($i = 6; $i >= 0; $i--) {
+                $d = $ref->copy()->subDays($i);
+                $buckets[] = ['label' => $labels[(int) $d->format('N') - 1], 'start' => $d, 'end' => $d];
+            }
         }
+
+        $series = array_map(function (array $b) use ($user) {
+            // whereDate wajib: kolom tanggal bisa tersimpan "2026-12-07 00:00:00",
+            // whereBetween string polos bikin bucket 1 hari selalu nol.
+            $range = fn ($q) => $q
+                ->whereDate('tanggal', '>=', $b['start']->toDateString())
+                ->whereDate('tanggal', '<=', $b['end']->toDateString())
+                ->when($user !== null && !$user->isOwner(), fn ($qq) => $qq->where('user_id', $user->id));
+            $total = (int) Transaction::query()->where($range)->sum('total');
+            $count = (int) Transaction::query()->where($range)->count();
+            return ['label' => $b['label'], 'total' => $total, 'jumlah_transaksi' => $count];
+        }, $buckets);
 
         return response()->json([
             'success' => true,
-            'message' => 'Semua transaksi cabang berhasil diambil.',
+            'message' => 'Data grafik berhasil diambil.',
             'data' => [
-                'cabang_id' => $branchId,
-                'total_omset_semu_masa' => (int) $rows->sum('total'),
-                'omset_hari_ini' => (int) $todayTotal,
-                'transaksi' => $list,
+                'filter' => $filter,
+                'referensi' => $ref->toDateString(),
+                'series' => $series,
             ],
         ], 200);
     }
-=======
->>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
 }

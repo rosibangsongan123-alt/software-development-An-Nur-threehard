@@ -72,7 +72,7 @@
                             Ingat Saya
                         </label>
                     </div>
-                    <a href="#" class="text-dark fw-bold text-decoration-none">Lupa Kata Sandi?</a>
+                    <a href="{{ route('lupa-sandi') }}" class="text-dark fw-bold text-decoration-none">Lupa Kata Sandi?</a>
                 </div>
 
                 <!-- Tombol Submit -->

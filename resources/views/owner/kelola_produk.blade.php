@@ -285,9 +285,6 @@
 
         // Tulis/hapus produk & varian hanya boleh Owner (backend balas 403 untuk Kasir).
         const isOwner = (user.role || '').toLowerCase() === 'owner';
-        if (!isOwner) {
-            document.querySelector('#btnTambahProduk').classList.add('d-none');
-        }
 
         // ---------- Util ----------
         const daftarProdukEl = document.querySelector('#daftarProduk');
@@ -480,7 +477,7 @@
                 daftarProduk = (hasil.data && hasil.data.products) ? hasil.data.products : [];
 
                 if (!daftarProduk.length) {
-                    daftarProdukEl.innerHTML = '<div class="wf-box-solid p-4 bg-white shadow-sm rounded-4 text-center text-muted">Belum ada produk. Klik "Tambah Produk" untuk membuat produk pertama.</div>';
+                    daftarProdukEl.innerHTML = '<div class="wf-box-solid p-4 bg-white shadow-sm rounded-4 text-center text-muted">Belum ada produk.<br><button type="button" class="btn wf-btn-dark mt-2 px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-1" style="font-size: 13px;" onclick="bukaModalProduk(null)"><i class="bi bi-plus-lg"></i> Tambah Produk</button></div>';
                     return;
                 }
 

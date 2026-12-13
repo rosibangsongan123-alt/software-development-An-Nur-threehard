@@ -85,15 +85,44 @@
                         <span class="fw-bold text-dark" style="font-size: 13px;">Metode Bayar</span>
                     </div>
                     <div class="row g-2 mb-3" id="metodeBayarRow">
-                        <div class="col-4">
+                        <div class="col-6">
                             <button class="btn w-100 wf-btn-dark py-2 shadow-sm" style="font-size: 13px;">Tunai</button>
                         </div>
-                        <div class="col-4">
+                        <div class="col-6">
                             <button class="btn w-100 wf-btn-light py-2 shadow-sm" style="font-size: 13px;">Transfer</button>
                         </div>
-                        <div class="col-4">
-                            <button class="btn w-100 wf-btn-light py-2 shadow-sm" style="font-size: 13px;">QRIS</button>
+                    </div>
+
+                    <!-- Issue #44: panel Transfer — tampil hanya saat metode Transfer dipilih.
+                         Pilihan channel: QRIS, DANA, OVO, GoPay, ShopeePay, BRI, BCA, Mandiri, BNI.
+                         Gambar tiap channel dibaca dari public/aset/<channel>.png,
+                         mis. qris.png untuk QRIS dan dana.png untuk DANA. -->
+                    <div id="panelTransfer" class="wf-box-solid p-3 mb-3 bg-white shadow-sm d-none">
+                        <span class="fw-bold text-muted d-block mb-2" style="font-size: 13px;">PILIH TUJUAN TRANSFER</span>
+                        <div class="row g-2" id="channelRow">
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-dark py-2 shadow-sm" data-channel="qris" style="font-size: 12px;">QRIS</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="dana" style="font-size: 12px;">DANA</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="ovo" style="font-size: 12px;">OVO</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="gopay" style="font-size: 12px;">GoPay</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="shopeepay" style="font-size: 12px;">ShopeePay</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bri" style="font-size: 12px;">BRI</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bca" style="font-size: 12px;">BCA</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="mandiri" style="font-size: 12px;">Mandiri</button></div>
+                            <div class="col-4"><button type="button" class="btn w-100 wf-btn-light py-2 shadow-sm" data-channel="bni" style="font-size: 12px;">BNI</button></div>
                         </div>
+
+                        <!-- Gambar/QR channel aktif. File: public/aset/<channel>.png
+                             (qris.png, dana.png, ovo.png, gopay.png, shopeepay.png,
+                              bri.png, bca.png, mandiri.png, bni.png) -->
+                        <div id="panelChannel" class="text-center mt-3 d-none">
+                            <span class="fw-bold text-muted d-block mb-2" style="font-size: 13px;" id="channelJudul">SCAN QRIS</span>
+                            <img id="imgChannel" src="" alt=""
+                                 style="max-width: 220px; width: 100%; border-radius: 10px; border: 1px solid var(--gold-border, #e5d9b8);">
+                            <div id="channelTanpaGambar" class="text-danger small d-none mt-2"></div>
+                        </div>
+
+                        <div class="fw-bold text-dark text-center mt-3" style="font-size: 15px;">Total: <span id="qrisTotal">Rp 0</span></div>
+                        <div class="text-muted text-center" style="font-size: 12px;">Silakan bayar sesuai pilihan di atas, lalu tekan BAYAR &amp; CETAK.</div>
                     </div>
 
                     <div class="wf-box-solid p-3 mb-3 bg-white shadow-sm">
@@ -115,15 +144,38 @@
                         <button type="button" id="btnBayar" class="btn wf-btn-dark py-3 shadow-sm text-center fw-bold text-uppercase" style="border-radius: 12px; font-size: 14px; letter-spacing: 1px;">BAYAR &amp; CETAK</button>
                         <div class="row g-2">
                             <div class="col-6">
-                                <button class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
+                                <button type="button" id="btnBatal" class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Batal</button>
                             </div>
                             <div class="col-6">
-                                <button class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">Simpan Draft</button>
+                                <button type="button" id="btnSimpanDraft" class="btn w-100 wf-btn-light py-2 shadow-sm fw-bold text-dark" style="font-size: 13px; border-radius: 10px;">
+                                    <i class="bi bi-bookmark-fill me-1"></i>SIMPAN DRAFT
+                                </button>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Issue #43: label draf tertunda (opsional, biar gampang dicarikan) -->
+                    <div class="wf-box-solid p-3 mt-3 bg-white shadow-sm">
+                        <label for="inputNamaDraf" class="fw-bold text-muted d-block mb-1" style="font-size: 12px;">Nama draf (opsional)</label>
+                        <input type="text" id="inputNamaDraf" class="form-control form-control-sm shadow-none" maxlength="100" placeholder="Mis. Pelanggan Anonim / sisa pembayaran" style="font-size: 13px;">
+                        <small class="text-muted" style="font-size: 11px;">Menyimpan draf TIDAK memotong stok — stok baru berkurang saat draf dibayar.</small>
+                    </div>
                 </div>
             </div>
+
+            <!-- Issue #43 — Draf Transaksi: transaksi tertunda yang sudah disimpan kasir -->
+            <section class="mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark" style="font-size: 13px;">
+                        <i class="bi bi-bookmarks-fill me-1"></i>Draf Transaksi Tertunda (<span id="jumlahDraf">0</span>)
+                    </span>
+                    <button type="button" id="btnMuatUlangDraf" class="btn btn-sm wf-btn-light py-0 px-2 shadow-sm" style="font-size: 12px;">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+                <div id="alertDraf" class="alert py-2 small d-none"></div>
+                <div id="daftarDraf"></div>
+            </section>
         </main>
     </div>
 
@@ -184,7 +236,9 @@
         var TOKEN = localStorage.getItem('annur_token') || '';
         var API = {
             checkout: '/api/checkout',
-            validasi: '/api/checkout/validasi'
+            validasi: '/api/checkout/validasi',
+            drafts: '/api/transaction-drafts',  // Issue #43 — Draf Transaksi
+            transactions: '/api/transactions'   // Issue #44 — Simpan record transaksi
         };
         var URL_TRANSAKSI = document.body.dataset.transaksiUrl;
         var URL_LOGIN = document.body.dataset.loginUrl;
@@ -311,6 +365,10 @@
             if (subtotalEl) subtotalEl.textContent = formatRp(total);
             if (totalEl) totalEl.textContent = formatRp(total);
 
+            // Issue #44: panel QRIS ikut menampilkan total.
+            var qrisTotalEl = document.getElementById('qrisTotal');
+            if (qrisTotalEl) qrisTotalEl.textContent = formatRp(total);
+
             daftar.onclick = function (e) {
                 var btn = e.target.closest('button');
                 if (!btn) return;
@@ -321,28 +379,130 @@
                 if (!keranjang2[i]) return;
                 if (act === 'tambah') {
                     keranjang2[i].qty = (keranjang2[i].qty || 1) + 1;
-                } else {
-                    keranjang2[i].qty = Math.max(1, (keranjang2[i].qty || 1) - 1);
+                    simpanKeranjang(keranjang2);
+                    return;
                 }
-                simpanKeranjang(keranjang2);
+                // Kurang: kalau qty masih >1 turunkan; kalau sudah 1 -> hapus item.
+                if ((keranjang2[i].qty || 1) > 1) {
+                    keranjang2[i].qty = (keranjang2[i].qty || 1) - 1;
+                    simpanKeranjang(keranjang2);
+                    return;
+                }
+                var target = keranjang2[i];
+                var mentah;
+                try {
+                    mentah = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+                } catch (err) { mentah = []; }
+                var sudahHapus = false;
+                var bersih = mentah.filter(function (item) {
+                    var tanpaId = item.variant_id === undefined || item.variant_id === null || item.variant_id === '';
+                    if (target.variant_id !== undefined && target.variant_id !== null && target.variant_id !== '') {
+                        // Buang SEMUA baris mentah varian ini (scan berkali-kali
+                        // bisa menyisakan beberapa baris sebelum digabung).
+                        return String(item.variant_id) !== String(target.variant_id);
+                    }
+                    // Baris tanpa variant_id: buang baris tanpa-id pertama saja.
+                    if (!tanpaId) return true;
+                    if (sudahHapus) return true;
+                    sudahHapus = true;
+                    return false;
+                });
+                simpanKeranjang(bersih);
             };
         }
 
-        // Pilih metode bayar (Tunai / Transfer / QRIS) -> tombol jadi aktif/nonaktif.
+        // Pilih metode bayar (Tunai / Transfer). Transfer membuka pilihan channel:
+        // QRIS, DANA, OVO, GoPay, ShopeePay, BRI, BCA, Mandiri, BNI (Issue #44).
         var metodeBayar = 'tunai';
-        function aturMetodeBayar() {
-            var tombol = document.querySelectorAll('#metodeBayarRow button');
+        var channelBayar = 'qris';
+
+        // Label channel untuk struk (sama dengan Transaction::CHANNELS di BE).
+        var CHANNEL_LABEL = {
+            qris: 'QRIS', dana: 'DANA', ovo: 'OVO', gopay: 'GoPay', shopeepay: 'ShopeePay',
+            bri: 'BRI', bca: 'BCA', mandiri: 'Mandiri', bni: 'BNI'
+        };
+
+        function labelBayar() {
+            return metodeBayar === 'transfer'
+                ? 'Transfer (' + (CHANNEL_LABEL[channelBayar] || channelBayar) + ')'
+                : 'Tunai';
+        }
+
+        function sorotTombol(tombol, aktif) {
+            tombol.forEach(function (b) {
+                b.classList.remove('wf-btn-dark');
+                b.classList.add('wf-btn-light');
+            });
+            aktif.classList.remove('wf-btn-light');
+            aktif.classList.add('wf-btn-dark');
+        }
+
+        // Tampilkan gambar channel aktif. File dibaca dari public/aset/<channel>.png:
+        //   qris.png, dana.png, ovo.png, gopay.png, shopeepay.png,
+        //   bri.png, bca.png, mandiri.png, bni.png
+        // Bila file belum ada, tampilkan petunjuk lokasi (bukan gambar kosong/error).
+        function tampilChannel() {
+            var panel = document.getElementById('panelChannel');
+            var img = document.getElementById('imgChannel');
+            var judul = document.getElementById('channelJudul');
+            var hint = document.getElementById('channelTanpaGambar');
+            if (!panel || !img) return;
+
+            var aktif = metodeBayar === 'transfer';
+            panel.classList.toggle('d-none', !aktif);
+            if (!aktif) return;
+
+            var label = CHANNEL_LABEL[channelBayar] || String(channelBayar).toUpperCase();
+            img.alt = label + ' An-Nur';
+            img.classList.remove('d-none');
+            if (judul) judul.textContent = 'SCAN / BAYAR KE ' + label;
+            if (hint) { hint.textContent = ''; hint.classList.add('d-none'); }
+
+            img.onerror = function () {
+                img.classList.add('d-none');
+                if (hint) {
+                    hint.innerHTML = 'Gambar ' + label + ' belum ada. Taruh filenya sebagai <code>public/aset/'
+                        + channelBayar + '.png</code> lalu refresh halaman.';
+                    hint.classList.remove('d-none');
+                }
+            };
+
+            // ?v= supaya gambar tidak nyangkut di cache browser saat file diganti.
+            img.src = '/aset/' + channelBayar + '.png?v=' + Date.now();
+        }
+
+        function aturChannel() {
+            var tombol = Array.prototype.slice.call(document.querySelectorAll('#channelRow button'));
+            if (tombol.length === 0) return;
+
             tombol.forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    tombol.forEach(function (b) {
-                        b.classList.remove('wf-btn-dark');
-                        b.classList.add('wf-btn-light');
-                    });
-                    btn.classList.remove('wf-btn-light');
-                    btn.classList.add('wf-btn-dark');
-                    metodeBayar = btn.textContent.trim().toLowerCase();
+                    sorotTombol(tombol, btn);
+                    channelBayar = btn.getAttribute('data-channel') || 'qris';
+                    tampilChannel();
                 });
             });
+        }
+
+        function aturMetodeBayar() {
+            var tombol = Array.prototype.slice.call(document.querySelectorAll('#metodeBayarRow button'));
+
+            tombol.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    sorotTombol(tombol, btn);
+                    metodeBayar = btn.textContent.trim().toLowerCase();
+
+                    var panel = document.getElementById('panelTransfer');
+                    if (panel) {
+                        panel.classList.toggle('d-none', metodeBayar !== 'transfer');
+                    }
+
+                    tampilChannel();
+                });
+            });
+
+            aturChannel();
+            tampilChannel();
         }
 
         // Issue #42 langkah 1: cek stok TANPA memotong, supaya kasir tahu lebih awal.
@@ -412,9 +572,52 @@
                     }
 
                     var data = res.j.data;
+
+                    // Issue #44: checkout sudah sukses (stok terpotong) -> simpan
+                    // record transaksi. Tunai tanpa channel; Transfer kirim channel
+                    // (qris/dana/ovo/gopay/shopeepay/bri/bca/mandiri/bni).
+                    // Kalau gagal simpan, struk lokal tetap ada supaya kasir tidak rugi.
+                    fetch(API.transactions, {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({
+                            items: data.item.map(function (i) {
+                                return { varian_id: i.varian_id, jumlah: i.jumlah };
+                            }),
+                            metode_bayar: metodeBayar,
+                            channel: metodeBayar === 'transfer' ? channelBayar : null,
+                            tanggal: data.transaksi.tanggal
+                        })
+                    })
+                        .then(function (r) { return r.json(); })
+                        .then(function (j) {
+                            if (j && j.success && j.data && j.data.transaksi) {
+                                data.transaksi.id_transaksi = j.data.transaksi.id;
+                                data.transaksi.label_bayar = j.data.transaksi.label_bayar || labelBayar();
+                                localStorage.setItem('annur_struk', JSON.stringify(data));
+                            }
+                        })
+                        .catch(function () {});
+
+                    // Simpan dulu TANPA id (fallback print lokal). Redirect ke
+                    // halaman struk di-delay sampai POST /api/transactions di
+                    // atas selesai (lihat setTimeout sukses) supaya
+                    // id_transaksi sudah tersimpan sebelum halaman struk dibuka.
+                    data.transaksi.label_bayar = labelBayar();
                     localStorage.setItem('annur_struk', JSON.stringify(data));
                     localStorage.removeItem('annur_keranjang');
                     tulisPesan('alertSukses', res.j.message + ' Total ' + formatRp(data.transaksi.total_harga) + '.');
+
+                    // Issue #43: transaksi tertunda yang barusan dibayar tidak boleh
+                    // tetap berstatus draf -> hapus lewat DELETE /api/transaction-drafts/{id}.
+                    var draftDipakai = localStorage.getItem('annur_draft_dipakai');
+                    if (draftDipakai) {
+                        localStorage.removeItem('annur_draft_dipakai');
+                        fetch(API.drafts + '/' + draftDipakai, { method: 'DELETE', headers: headers() })
+                            .then(function () { muatDraf(); })
+                            .catch(function () {});
+                    }
+
                     setTimeout(function () { location.href = URL_TRANSAKSI; }, 900);
                 })
                 .catch(function () {
@@ -425,12 +628,267 @@
                 });
         }
 
+        /* ===== Issue #43 — Draf Transaksi (GET / POST / DELETE /api/transaction-drafts) ===== */
+
+        function tulisPesanDraf(pesan, sukses) {
+            var box = document.getElementById('alertDraf');
+            if (!box) return;
+            box.textContent = pesan;
+            box.className = 'alert py-2 small ' + (sukses ? 'alert-success' : 'alert-danger');
+        }
+
+        function bersihkanPesanDraf() {
+            var box = document.getElementById('alertDraf');
+            if (box) { box.textContent = ''; box.classList.add('d-none'); }
+        }
+
+        // POST /api/transaction-drafts — simpan keranjang jadi transaksi tertunda.
+        function simpanDraft() {
+            var btn = document.getElementById('btnSimpanDraft');
+            var keranjang = bacaKeranjang();
+            bersihkanPesanDraf();
+
+            if (!TOKEN) {
+                tulisPesanDraf('Sesi kasir habis. Silakan login ulang di halaman login.');
+                setTimeout(function () { location.href = URL_LOGIN; }, 1800);
+                return;
+            }
+            if (keranjang.length === 0) {
+                tulisPesanDraf('Keranjang masih kosong — tidak ada yang bisa disimpan sebagai draf.');
+                return;
+            }
+
+            btn.disabled = true;
+            var teksAwal = btn.textContent;
+            btn.textContent = 'MENYIMPAN...';
+
+            var body = JSON.stringify({
+                name: (document.getElementById('inputNamaDraf') || {}).value || '',
+                items: keranjang.map(function (item) {
+                    return { varian_id: item.variant_id, jumlah: item.qty || 1 };
+                }),
+                metode_bayar: metodeBayar
+            });
+
+            fetch(API.drafts, { method: 'POST', headers: headers(), body: body })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+                .then(function (res) {
+                    if (res.status === 401) {
+                        localStorage.removeItem('annur_token');
+                        tulisPesanDraf('Sesi kasir habis. Silakan login ulang.');
+                        setTimeout(function () { location.href = URL_LOGIN; }, 1800);
+                        return;
+                    }
+                    if (!res.ok) {
+                        var j = res.j || {};
+                        var pesan = j.message || 'Draf gagal disimpan.';
+                        if (j.errors) {
+                            var pertama = Object.keys(j.errors).map(function (k) { return [].concat(j.errors[k])[0]; })[0];
+                            if (pertama) pesan = pertama;
+                        }
+                        tulisPesanDraf(pesan);
+                        return;
+                    }
+
+                    var d = res.j.data.draft;
+                    tulisPesanDraf(res.j.message + ' Draf #' + d.id + ' — ' + d.name + ' (' + formatRp(d.total) + ').', true);
+                    if (document.getElementById('inputNamaDraf')) document.getElementById('inputNamaDraf').value = '';
+                    muatDraf();
+                })
+                .catch(function () {
+                    tulisPesanDraf('Gagal menghubungi server. Cek koneksi lalu ulangi.');
+                })
+                .finally(function () {
+                    if (btn) { btn.disabled = false; btn.textContent = teksAwal; }
+                });
+        }
+
+        // GET /api/transaction-drafts — daftar draf tertunda milik kasir ini.
+        function muatDraf() {
+            var daftar = document.getElementById('daftarDraf');
+            var jumlah = document.getElementById('jumlahDraf');
+            if (!daftar) return;
+
+            if (!TOKEN) {
+                daftar.innerHTML = '';
+                if (jumlah) jumlah.textContent = '0';
+                return;
+            }
+
+            daftar.innerHTML = '<div class="wf-box-solid p-3 bg-white shadow-sm text-center text-muted small">Memuat draf...</div>';
+
+            fetch(API.drafts + '?per_page=20', { headers: headers() })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+                .then(function (res) {
+                    if (!res.ok || !res.j.data) {
+                        daftar.innerHTML = '<div class="wf-box-solid p-3 bg-white shadow-sm text-center text-muted small">'
+                            + 'Daftar draf tidak bisa dimuat (' + res.status + ').</div>';
+                        return;
+                    }
+
+                    var drafts = res.j.data.drafts || [];
+                    cacheDraf = drafts;   // dipakai pakaiDraft() saat tombol MUAT ditekan
+                    if (jumlah) jumlah.textContent = res.j.data.meta ? res.j.data.meta.total : drafts.length;
+
+                    if (drafts.length === 0) {
+                        daftar.innerHTML = '<div class="wf-box-solid p-3 bg-white shadow-sm text-center text-muted small">'
+                            + 'Belum ada draf tersimpan.</div>';
+                        return;
+                    }
+
+                    daftar.innerHTML = drafts.map(function (d) {
+                        var baris = (d.items || []).map(function (i) {
+                            return '<div class="d-flex justify-content-between" style="font-size: 12px;">'
+                                + '<span class="text-muted">' + i.jumlah + 'x ' + (i.nama || 'Produk')
+                                + (i.ukuran ? ' (' + i.ukuran + ')' : '') + '</span>'
+                                + '<span class="text-muted">' + formatRp(i.subtotal) + '</span></div>';
+                        }).join('');
+
+                        return '<div class="wf-box-solid p-3 mb-3 bg-white shadow-sm" data-draf="' + d.id + '">'
+                            + '<div class="d-flex justify-content-between align-items-start mb-2">'
+                            + '<div>'
+                            + '<span class="fw-bold d-block text-dark" style="font-size: 14px;">' + (d.name || 'Draf') + '</span>'
+                            + '<small class="text-muted" style="font-size: 11px;">#' + d.id + ' · ' + (d.jumlah_unit || 0)
+                            + ' unit · ' + (d.metode_label || 'Tunai') + ' · ' + (d.dibuat_pada || '')
+                            + (d.kasir ? ' · ' + d.kasir : '') + '</small>'
+                            + '</div>'
+                            + '<strong class="text-dark" style="font-size: 14px;">' + formatRp(d.total) + '</strong>'
+                            + '</div>'
+                            + baris
+                            + '<div class="d-flex gap-2 mt-3">'
+                            + '<button type="button" class="btn btn-sm wf-btn-dark px-3" style="font-size: 12px;" data-act="muat">MUAT KE KERANJANG</button>'
+                            + '<button type="button" class="btn btn-sm wf-btn-light px-3 text-dark" style="font-size: 12px;" data-act="hapus">HAPUS</button>'
+                            + '</div></div>';
+                    }).join('');
+                })
+                .catch(function () {
+                    daftar.innerHTML = '<div class="wf-box-solid p-3 bg-white shadow-sm text-center text-muted small">'
+                        + 'Gagal menghubungi server untuk daftar draf.</div>';
+                });
+        }
+
+        // Muat draf ke localStorage keranjang (bentuknya sama dengan yang ditulis
+        // halaman pindai barcode), lalu reload supaya renderKeranjang() membacanya.
+        // Datanya diambil dari cache hasil GET — tiket #43 hanya punya GET daftar,
+        // POST simpan, dan DELETE hapus (tidak ada endpoint detail).
+        function pakaiDraft(id) {
+            var draft = draftDariDaftar(id);
+
+            if (!draft || !draft.items || draft.items.length === 0) {
+                tulisPesanDraf('Draf #' + id + ' tidak bisa dimuat — muat ulang daftar draf lalu coba lagi.');
+                return;
+            }
+            if (bacaKeranjang().length > 0 && !confirm('Keranjang sekarang akan diganti isi draf "' + (draft.name || id) + '". Lanjut?')) {
+                return;
+            }
+            var keranjang = draft.items.map(function (i) {
+                return {
+                    variant_id: i.varian_id,
+                    name: (i.nama || 'Produk') + (i.ukuran ? ' (' + i.ukuran + ')' : ''),
+                    price: Number(i.harga || 0),
+                    qty: i.jumlah || 1
+                };
+            });
+            localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
+            // Diingat: kalau draf ini nanti dibayar, drafnya sendiri ikut dihapus
+            // oleh blok sukses di bayar() supaya tidak tertinggal sebagai "tertunda".
+            localStorage.setItem('annur_draft_dipakai', String(draft.id));
+            location.reload();
+        }
+
+        // Cache daftar draf hasil GET terakhir, untuk cadangan saat muat ke keranjang.
+        var cacheDraf = [];
+        function draftDariDaftar(id) {
+            for (var i = 0; i < cacheDraf.length; i++) {
+                if (String(cacheDraf[i].id) === String(id)) return cacheDraf[i];
+            }
+            return null;
+        }
+
+        function hapusDraft(id) {
+            if (!confirm('Hapus draf #' + id + '? Transaksi tertunda ini hilang permanen.')) return;
+
+            fetch(API.drafts + '/' + id, { method: 'DELETE', headers: headers() })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+                .then(function (res) {
+                    if (res.status === 401) {
+                        tulisPesanDraf('Sesi kasir habis. Silakan login ulang.');
+                        setTimeout(function () { location.href = URL_LOGIN; }, 1800);
+                        return;
+                    }
+                    if (!res.ok) {
+                        tulisPesanDraf((res.j && res.j.message) || 'Draf #' + id + ' gagal dihapus.');
+                        return;
+                    }
+                    tulisPesanDraf(res.j.message + ' Draf #' + id + ' dihapus.', true);
+                    muatDraf();
+                })
+                .catch(function () {
+                    tulisPesanDraf('Gagal menghubungi server saat menghapus draf.');
+                });
+        }
+
         renderKeranjang();
         aturMetodeBayar();
         cekStok();
+        muatDraf();
 
         var btnBayar = document.getElementById('btnBayar');
         if (btnBayar) btnBayar.addEventListener('click', bayar);
+
+        var btnBatal = document.getElementById('btnBatal');
+        if (btnBatal) btnBatal.addEventListener('click', batal);
+
+        var btnDraft = document.getElementById('btnSimpanDraft');
+
+        function batal() {
+            if (!confirm('Batalkan transaksi ini? Keranjang akan dikosongkan.')) return;
+
+            localStorage.removeItem('annur_keranjang');
+            localStorage.removeItem('annur_draft_dipakai');
+
+            // Reset metode bayar ke tunai
+            metodeBayar = 'tunai';
+            var tombolMetode = Array.prototype.slice.call(document.querySelectorAll('#metodeBayarRow button'));
+            if (tombolMetode.length >= 2) {
+                sorotTombol(tombolMetode, tombolMetode[0]); // Tunai = index 0
+            }
+            var panel = document.getElementById('panelTransfer');
+            if (panel) panel.classList.add('d-none');
+            tampilChannel();
+
+            // Bersihkan pesan
+            bersihkanPesan();
+            bersihkanPesanDraf();
+
+            // Re-render keranjang (kosong)
+            renderKeranjang();
+
+            // Hapus input nama draf
+                    var inputDraf = document.getElementById('inputNamaDraf');
+                    if (inputDraf) inputDraf.value = '';
+        
+                    // Redirect ke dashboard setelah batal
+                    window.location.href = '{{ route("kasir.dashboard") }}';
+        }
+        if (btnDraft) btnDraft.addEventListener('click', simpanDraft);
+
+        var btnRefresh = document.getElementById('btnMuatUlangDraf');
+        if (btnRefresh) btnRefresh.addEventListener('click', muatDraf);
+
+        var daftarDrafBox = document.getElementById('daftarDraf');
+        if (daftarDrafBox) {
+            daftarDrafBox.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn) return;
+                var kartu = btn.closest('[data-draf]');
+                if (!kartu) return;
+                var id = kartu.getAttribute('data-draf');
+                var act = btn.getAttribute('data-act');
+                if (act === 'muat') pakaiDraft(id);
+                if (act === 'hapus') hapusDraft(id);
+            });
+        }
     })();
     </script>
 </body>

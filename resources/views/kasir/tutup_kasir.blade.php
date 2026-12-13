@@ -1,13 +1,4 @@
-<?php
-// Halaman Tutup Kasir Harian - Toko Sepatu An-Nur
-$modal_awal = 500000;
-$pendapatan_tunai_sistem = 1150000;
-$total_seharusnya = $modal_awal + $pendapatan_tunai_sistem; // Rp 1.650.000
-
-$uang_fisik_input = isset($_POST['uang_fisik']) ? (float)$_POST['uang_fisik'] : $total_seharusnya;
-$keterangan = isset($_POST['keterangan']) ? $_POST['keterangan'] : '';
-$selisih = $uang_fisik_input - $total_seharusnya;
-?>
+<!DOCTYPE html>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -63,29 +54,35 @@ $selisih = $uang_fisik_input - $total_seharusnya;
         <main class="content-wrapper flex-grow-1 p-3 p-md-4 container" style="max-width: 800px;">
             <div class="mb-4">
                 <h3 class="fw-bold mb-1" style="font-size: 26px; color: var(--text-dark);">Tutup Kasir Harian</h3>
-                <small class="text-muted fw-bold">Rekapitulasi dan Settlement Kasir &bull; Tanggal: 25 Oktober 2026</small>
+                <small class="text-muted fw-bold">Rekapitulasi dan Settlement Kasir &bull; <span id="tanggalLabel">Tanggal: ...</span></small>
             </div>
 
-            <form action="" method="POST">
+            <div id="alertBox" class="alert alert-danger d-none" role="alert"></div>
+            <div id="suksesBox" class="alert alert-success d-none" role="alert"></div>
+            <form id="tutupForm" onsubmit="return false;">
                 <!-- Ringkasan Sistem -->
                 <div class="wf-box-solid p-4 mb-4 bg-white shadow-sm">
                     <h6 class="fw-bold mb-3 border-bottom pb-2 text-dark" style="border-color: var(--gold-border) !important;">1. Rekapitulasi Menurut Sistem</h6>
+                    <div class="mb-3" style="max-width: 320px;">
+                        <label class="form-label fw-bold text-uppercase text-dark" style="font-size: 11px;">Tanggal</label>
+                        <input type="date" id="tanggalInput" class="form-control wf-box-solid py-2 px-3 fw-bold bg-light shadow-none text-dark" style="font-size: 14px;">
+                    </div>
                     <div class="d-flex justify-content-between align-items-center mb-2 text-dark" style="font-size: 14px;">
                         <span class="text-muted fw-bold">Kas Awal / Modal Kasir</span>
-                        <span class="fw-bold">Rp <?php echo number_format($modal_awal, 0, ',', '.'); ?></span>
+                        <span class="fw-bold" id="modalAwalLabel">Rp 0</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-2 text-dark" style="font-size: 14px;">
                         <span class="text-muted fw-bold">Pendapatan Tunai (Cash)</span>
-                        <span class="fw-bold">Rp <?php echo number_format($pendapatan_tunai_sistem, 0, ',', '.'); ?></span>
+                        <span class="fw-bold" id="totalTunaiLabel">Rp 0</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-2 text-dark" style="font-size: 14px;">
                         <span class="text-muted fw-bold">Pendapatan Transfer / QRIS</span>
-                        <span class="fw-bold">Rp 700.000</span>
+                        <span class="fw-bold" id="totalTransferLabel">Rp 0</span>
                     </div>
                     <hr class="my-3" style="border-color: var(--gold-border);">
                     <div class="d-flex justify-content-between align-items-center text-dark">
                         <strong class="fs-6">TOTAL KAS SEHARUSNYA:</strong>
-                        <strong class="fs-5">Rp <?php echo number_format($total_seharusnya, 0, ',', '.'); ?></strong>
+                        <strong class="fs-5" id="totalSeharusnyaLabel">Rp 0</strong>
                     </div>
                 </div>
 
@@ -93,36 +90,42 @@ $selisih = $uang_fisik_input - $total_seharusnya;
                 <div class="wf-box-solid p-4 mb-4 bg-white shadow-sm">
                     <h6 class="fw-bold mb-3 border-bottom pb-2 text-dark" style="border-color: var(--gold-border) !important;">2. Masukkan Perhitungan Fisik Kas Laci</h6>
                     <div class="mb-3">
+                        <label class="form-label fw-bold text-uppercase text-dark" style="font-size: 11px;">Kas Awal / Modal Kasir (Rp)</label>
+                        <input type="number" id="modalAwalInput" class="form-control wf-box-solid py-2 px-3 fw-bold bg-light shadow-none text-dark" value="500000" min="0" style="font-size: 14px;">
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label fw-bold text-uppercase text-dark" style="font-size: 11px;">Total Uang Tunai Fisik di Laci (Rp)</label>
-                        <input type="number" name="uang_fisik" class="form-control wf-box-solid py-2 px-3 fw-bold bg-light shadow-none text-dark" value="<?php echo $uang_fisik_input; ?>" style="font-size: 14px;" required>
+                        <input type="number" id="uangFisikInput" class="form-control wf-box-solid py-2 px-3 fw-bold bg-light shadow-none text-dark" value="0" min="0" style="font-size: 14px;" required>
                         <small class="text-muted mt-1 d-block">Hitung seluruh fisik uang kertas dan koin di laci kasir.</small>
                     </div>
 
                     <div class="p-3 mb-3 wf-box-solid bg-light d-flex justify-content-between align-items-center border">
                         <div>
-                            <span class="fw-bold d-block text-uppercase text-dark" style="font-size: 11px;">Selisih Kas (Fisik vs Sistem):</span>
+                            <span class="fw-bold d-block text-uppercase text-dark" style="font-size: 11px;">Selisih Kas (Fisik vs Sistem): <span id="labelSelisih"></span></span>
                             <small class="text-muted" style="font-size: 11px;">Positif = Surplus, Negatif = Kurang</small>
                         </div>
-                        <span class="fw-bold fs-5 <?php echo ($selisih < 0) ? 'text-danger' : (($selisih > 0) ? 'text-success' : 'text-dark'); ?>">
-                            <?php echo ($selisih > 0 ? '+' : '') . 'Rp ' . number_format($selisih, 0, ',', '.'); ?>
-                        </span>
+                        <span class="fw-bold fs-5 text-dark" id="selisihLabel">Rp 0</span>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-bold text-uppercase text-dark" style="font-size: 11px;">
                             Keterangan / Alasan Selisih <span class="text-danger">*Wajib jika ada selisih</span>
                         </label>
-                        <textarea name="keterangan" class="form-control wf-box-solid p-3 shadow-none bg-white text-dark" rows="3" placeholder="Tuliskan alasan jika terdapat selisih uang kas..."><?php echo htmlspecialchars($keterangan); ?></textarea>
+                        <textarea id="keteranganInput" class="form-control wf-box-solid p-3 shadow-none bg-white text-dark" rows="3" placeholder="Tuliskan alasan jika terdapat selisih uang kas..."></textarea>
                     </div>
                 </div>
 
                 <div class="d-grid gap-2 mb-4">
-                    <button type="submit" class="btn wf-btn-dark py-3 fw-bold text-uppercase shadow-sm" style="font-size: 14px; letter-spacing: 0.5px;">
+                    <button type="button" id="btnSimpan" class="btn wf-btn-dark py-3 fw-bold text-uppercase shadow-sm" style="font-size: 14px; letter-spacing: 0.5px;">
                         <i class="bi bi-lock-fill me-2"></i> Konfirmasi Tutup Kasir & Cetak Laporan
                     </button>
                     <a href="{{ route('kasir.dashboard') }}" class="btn wf-btn-light py-2 text-decoration-none text-center fw-bold text-dark shadow-sm" style="font-size: 13px; border-radius: 10px;">
                         Kembali ke Dashboard
                     </a>
+                </div>
+            <div id="hasilClosingBox" class="wf-box-solid p-4 mb-4 bg-white shadow-sm d-none">
+                    <h6 class="fw-bold mb-3 border-bottom pb-2 text-dark" style="border-color: var(--gold-border) !important;">Hasil Tutup Kasir</h6>
+                    <div id="hasilClosingContent" class="text-dark" style="font-size: 14px;"></div>
                 </div>
             </form>
         </main>
@@ -178,5 +181,139 @@ $selisih = $uang_fisik_input - $total_seharusnya;
     </div>
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+(function () {
+    var token = localStorage.getItem('annur_token') || '';
+    var tanggalInput = document.getElementById('tanggalInput');
+    var modalAwalInput = document.getElementById('modalAwalInput');
+    var uangFisikInput = document.getElementById('uangFisikInput');
+    var keteranganInput = document.getElementById('keteranganInput');
+    var btnSimpan = document.getElementById('btnSimpan');
+    var modalAwalLabel = document.getElementById('modalAwalLabel');
+    var totalTunaiLabel = document.getElementById('totalTunaiLabel');
+    var totalTransferLabel = document.getElementById('totalTransferLabel');
+    var totalSeharusnyaLabel = document.getElementById('totalSeharusnyaLabel');
+    var selisihLabel = document.getElementById('selisihLabel');
+    var labelSelisih = document.getElementById('labelSelisih');
+    var tanggalLabel = document.getElementById('tanggalLabel');
+    var alertBox = document.getElementById('alertBox');
+    var suksesBox = document.getElementById('suksesBox');
+    var hasilBox = document.getElementById('hasilClosingBox');
+    var hasilContent = document.getElementById('hasilClosingContent');
+    var totalTunaiSistem = 0;
+    var totalTransferSistem = 0;
+
+    function formatRp(n) {
+        n = Number(n || 0);
+        return 'Rp ' + (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('id-ID');
+    }
+    function formatTanggal(t) {
+        if (!t) return '-';
+        var d = new Date(t + 'T00:00:00');
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function hdrs() {
+        return { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json', 'Content-Type': 'application/json' };
+    }
+    function tampilError(pesan) {
+        alertBox.textContent = pesan;
+        alertBox.classList.remove('d-none');
+        suksesBox.classList.add('d-none');
+    }
+    function tampilSukses(pesan) {
+        suksesBox.textContent = pesan;
+        suksesBox.classList.remove('d-none');
+        alertBox.classList.add('d-none');
+    }
+    function updateSelisihLive() {
+        var modalAwal = Number(modalAwalInput.value || 0);
+        var uangFisik = Number(uangFisikInput.value || 0);
+        var totalSeharusnya = modalAwal + totalTunaiSistem;
+        var selisih = uangFisik - totalSeharusnya;
+        modalAwalLabel.textContent = formatRp(modalAwal);
+        totalTunaiLabel.textContent = formatRp(totalTunaiSistem);
+        totalTransferLabel.textContent = formatRp(totalTransferSistem);
+        totalSeharusnyaLabel.textContent = formatRp(totalSeharusnya);
+        tanggalLabel.textContent = 'Tanggal: ' + formatTanggal(tanggalInput.value);
+        selisihLabel.textContent = (selisih > 0 ? '+' : '') + formatRp(selisih);
+        labelSelisih.textContent = selisih > 0 ? '(Surplus)' : (selisih < 0 ? '(Kurang)' : '(Pas)');
+        selisihLabel.classList.remove('text-dark', 'text-danger', 'text-success');
+        selisihLabel.classList.add(selisih < 0 ? 'text-danger' : (selisih > 0 ? 'text-success' : 'text-dark'));
+    }
+    function tampilkanHasil(c) {
+        hasilBox.classList.remove('d-none');
+        hasilContent.innerHTML =
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Tanggal</span><span class="fw-bold">' + formatTanggal(c.tanggal) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Kasir</span><span class="fw-bold">' + (c.kasir || '-') + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Modal Awal</span><span class="fw-bold">' + formatRp(c.modal_awal) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Pendapatan Tunai (Sistem)</span><span class="fw-bold">' + formatRp(c.total_tunai) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Pendapatan Transfer</span><span class="fw-bold">' + formatRp(c.total_transfer) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Total Seharusnya</span><span class="fw-bold">' + formatRp(c.total_seharusnya) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Uang Fisik</span><span class="fw-bold">' + formatRp(c.uang_fisik) + '</span></div>' +
+            '<div class="d-flex justify-content-between mb-2"><span class="text-muted fw-bold">Selisih (' + (c.selisih_label || '') + ')</span><span class="fw-bold ' + (c.selisih < 0 ? 'text-danger' : (c.selisih > 0 ? 'text-success' : '')) + '">' + (c.selisih > 0 ? '+' : '') + formatRp(c.selisih) + '</span></div>' +
+            (c.keterangan ? '<div class="mt-2 text-muted"><strong>Keterangan:</strong> ' + c.keterangan + '</div>' : '');
+    }
+    function muatRekap() {
+        if (!token) { tampilError('Token login tidak ditemukan. Silakan login ulang.'); return; }
+        var tanggal = tanggalInput.value || new Date().toISOString().slice(0, 10);
+        tanggalInput.value = tanggal;
+        fetch('/api/cash-closing?date=' + encodeURIComponent(tanggal), { headers: hdrs() })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+            .then(function (res) {
+                if (!res.ok) throw new Error(res.body.message || 'Gagal memuat rekap.');
+                var d = res.body.data || {};
+                var sistem = d.sistem || {};
+                totalTunaiSistem = sistem.total_tunai || 0;
+                totalTransferSistem = sistem.total_transfer || 0;
+                if (d.closing) {
+                    modalAwalInput.value = d.closing.modal_awal || 500000;
+                    uangFisikInput.value = d.closing.uang_fisik || 0;
+                    keteranganInput.value = d.closing.keterangan || '';
+                    tampilkanHasil(d.closing);
+                }
+                updateSelisihLive();
+            })
+            .catch(function (e) { tampilError(e.message); });
+    }
+    function simpanClosing() {
+        if (!token) { tampilError('Token login tidak ditemukan. Silakan login ulang.'); return; }
+        var payload = {
+            tanggal: tanggalInput.value,
+            modal_awal: Number(modalAwalInput.value || 0),
+            uang_fisik: Number(uangFisikInput.value || 0),
+            keterangan: keteranganInput.value || null
+        };
+        btnSimpan.disabled = true;
+        btnSimpan.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
+        fetch('/api/cash-closing', { method: 'POST', headers: hdrs(), body: JSON.stringify(payload) })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+            .then(function (res) {
+                if (!res.ok) {
+                    var pesan = (res.body && res.body.message) ? res.body.message : 'Gagal menyimpan tutup kasir.';
+                    if (res.body && res.body.errors && res.body.errors.keterangan) pesan += ' ' + res.body.errors.keterangan[0];
+                    tampilError(pesan);
+                    return;
+                }
+                tampilSukses(res.body.message);
+                tampilkanHasil(res.body.data.closing);
+                updateSelisihLive();
+                window.print();
+            })
+            .catch(function (e) { tampilError('Gagal menyimpan: ' + e.message); })
+            .finally(function () {
+                btnSimpan.disabled = false;
+                btnSimpan.innerHTML = '<i class="bi bi-lock-fill me-2"></i> Konfirmasi Tutup Kasir & Cetak Laporan';
+            });
+    }
+    tanggalInput.value = new Date().toISOString().slice(0, 10);
+    modalAwalInput.value = 500000;
+    tanggalInput.addEventListener('change', muatRekap);
+    modalAwalInput.addEventListener('input', updateSelisihLive);
+    uangFisikInput.addEventListener('input', updateSelisihLive);
+    btnSimpan.addEventListener('click', simpanClosing);
+    muatRekap();
+})();
+</script>
 </body>
 </html>

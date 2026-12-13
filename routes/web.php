@@ -17,9 +17,21 @@ Route::get('/', fn () => redirect()->route('login'));
 // Halaman login — form-nya POST ke /api/login (Issue #6).
 Route::view('/login', 'auth.login')->name('login');
 
+// Halaman Lupa & Reset Kata Sandi (Issue #57). Form-nya POST ke
+// /api/forgot-password dan /api/reset-password (publik). Folder view
+// "lupa sandi" pakai spasi mengikuti file aslinya dari FE.
+Route::view('/lupa-sandi', 'lupa sandi.lupa_sandi')->name('lupa-sandi');
+Route::view('/reset-sandi', 'lupa sandi.reset_sandi')->name('reset-sandi');
+Route::redirect('/lupa_sandi.php', '/lupa-sandi');
+Route::redirect('/reset_sandi.php', '/reset-sandi');
+
 // Dashboard Owner. Nama view masih 'dasboard' mengikuti nama file dari FE,
 // dirapikan setelah FE memperbaiki penamaan file.
 Route::view('/owner/dashboard', 'owner.dasboard')->name('owner.dashboard');
+
+// Total Omset (Issue: halaman detail omset dari kartu dashboard).
+Route::view('/owner/total-omset', 'owner.total_omset')->name('owner.total_omset');
+Route::redirect('/owner/total_omset.php', '/owner/total-omset');
 
 // Kelola Cabang (Issue #7). Data tabel diambil lewat API /api/branches
 // memakai Bearer token dari localStorage setelah login.
@@ -69,6 +81,17 @@ Route::view('/owner/stok-opname', 'owner.stok_opname')->name('owner.stok-opname'
 // Alias URL lama (mock FE pakai stok_opname.php) supaya link di
 // daftar_stok.blade.php tidak blank.
 Route::redirect('/owner/stok_opname.php', '/owner/stok-opname');
+
+// Halaman Tambah Produk & Edit Produk (mock FE UI).
+Route::view('/tambah_produk', 'owner.tambah_produk')->name('owner.tambah_produk');
+Route::get('/edit_produk/{id}', function ($id) {
+    return view('owner.edit_produk', ['id' => $id]);
+})->name('owner.edit_produk');
+
+// Alias URL lama mock .php supaya link sidebar tidak blank.
+Route::redirect('/tambah_produk.php', '/tambah_produk');
+Route::redirect('/edit_produk.php', '/edit_produk');
+Route::redirect('/kelola_produk.php', '/owner/produk');
 
 // === Halaman Kasir (UI kasir) ===
 // View Blade sederhana; data transaksi diambil lewat /api/* dengan token
