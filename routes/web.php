@@ -37,6 +37,11 @@ Route::redirect('/owner/total_omset.php', '/owner/total-omset');
 // memakai Bearer token dari localStorage setelah login.
 Route::view('/owner/cabang', 'owner.kelola_cabang')->name('owner.cabang');
 
+// Total Omset (halaman detail omset dari kartu dashboard).
+Route::view('/owner/total-omset', 'owner.total_omset')->name('owner.total_omset');
+Route::redirect('/owner/total_omset.php', '/owner/total-omset');
+Route::redirect('/total_omset.php', '/owner/total-omset');
+
 // Kelola Produk (Issue #8). Data produk + varian diambil lewat API
 // /api/products dan /api/product-variants memakai Bearer token
 // dari localStorage setelah login.

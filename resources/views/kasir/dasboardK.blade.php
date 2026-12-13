@@ -136,12 +136,12 @@
                     </div>
                     <span class="badge rounded-pill bg-light text-dark border" style="font-size: 12px; border-color: var(--gold-border) !important;">Minggu Ini</span>
                 </div>
-
+                
                 <div class="chart-box">
                     <div class="chart-yaxis" id="chartYAxis"></div>
                     <div class="chart-plot">
                         <div id="chartGrid" aria-hidden="true"></div>
-                        <div class="chart-bar-container" id="chartContainer"></div>
+                        <div class="chart-bars-inner" id="chartContainer"></div>
                         <div class="chart-xlabels" id="chartXLabels"></div>
                     </div>
                 </div>
@@ -234,19 +234,33 @@
         } catch (e) { /* diabaikan */ }
     })();
 
-    // Grafik penjualan Kasir: 7 hari terakhir dari GET /api/omset/chart?filter=minggu
-    // (kasir hanya menerima transaksi miliknya sendiri; hitungan ditaruh server).
+    // Grafik penjualan Kasir: minggu ini dari GET /api/omset/chart?filter=minggu
+    // (server hanya mengirim transaksi milik kasir yang login).
     (function () {
         var TOKEN = localStorage.getItem('annur_token') || '';
         if (!TOKEN) return;
 
         function shortRp(v) {
             v = Number(v) || 0;
-            if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.', ',').replace(',0', '') + 'jt';
-            if (v >= 1000) return Math.round(v / 1000) + 'rb';
-            return String(v);
+            function rapikan(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+            if (v >= 1000000) return rapikan(v / 1000000) + 'jt';
+            if (v >= 1000) return rapikan(v / 1000) + 'rb';
+            return String(Math.round(v));
+        }
+        // Satu satuan untuk semua label sumbu Y (rb atau jt), jangan campur.
+        function labelY(v, satuan) {
+            var n = satuan === 'jt' ? v / 1000000 : v / 1000;
+            return String(Math.round(n * 100) / 100).replace('.', ',') + satuan;
         }
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function niceStep(raw) {
+            var pow = Math.pow(10, Math.floor(Math.log10(raw)));
+            var n = raw / pow;
+            var mults = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+            var mult = 10;
+            for (var i = 0; i < mults.length; i++) { if (n <= mults[i]) { mult = mults[i]; break; } }
+            return mult * pow;
+        }
 
         fetch('/api/omset/chart?filter=minggu', {
             headers: { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' }
@@ -263,28 +277,22 @@
             var maxTotal = Math.max.apply(null, series.map(function (b) { return b.total || 0; }).concat([0]));
             if (maxTotal === 0) {
                 container.innerHTML = '';
-                var gEl0 = document.getElementById('chartGrid');
-                var yEl0 = document.getElementById('chartYAxis');
-                var xEl0 = document.getElementById('chartXLabels');
-                if (gEl0) gEl0.innerHTML = '';
-                if (yEl0) yEl0.innerHTML = '';
-                if (xEl0) xEl0.innerHTML = '';
+                var g0 = document.getElementById('chartGrid');
+                var y0 = document.getElementById('chartYAxis');
+                var x0 = document.getElementById('chartXLabels');
+                if (g0) g0.innerHTML = '';
+                if (y0) y0.innerHTML = '';
+                if (x0) x0.innerHTML = '';
                 if (emptyEl) emptyEl.style.display = '';
                 return;
             }
             if (emptyEl) emptyEl.style.display = 'none';
 
             var rpFull = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
-            function niceStep(raw) {
-                var pow = Math.pow(10, Math.floor(Math.log10(raw)));
-                var n = raw / pow;
-                var mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-                return mult * pow;
-            }
             var step = niceStep(Math.max(1, maxTotal / 4));
             var top = step * 4;
+            var unitY = Math.max(1, top) >= 1000000 ? 'jt' : 'rb';
 
-            // garis bantu + label sumbu Y (mis. 100rb)
             var gridEl = document.getElementById('chartGrid');
             var yAxisEl = document.getElementById('chartYAxis');
             if (gridEl && yAxisEl) {
@@ -293,7 +301,7 @@
                     var val = step * i;
                     var pct = (val / top) * 100;
                     gridHtml += '<div class="chart-gridline' + (i === 0 ? ' base' : '') + '" style="bottom: ' + pct + '%"></div>';
-                    yHtml += '<span style="bottom: ' + pct + '%;">' + esc(shortRp(val)) + '</span>';
+                    yHtml += '<span style="bottom: ' + pct + '%;">' + esc(i === 0 ? '0' : labelY(val, unitY)) + '</span>';
                 }
                 gridEl.innerHTML = gridHtml;
                 yAxisEl.innerHTML = yHtml;
@@ -302,7 +310,7 @@
             container.innerHTML = series.map(function (b) {
                 var h = Math.max(4, Math.round(((b.total || 0) / top) * 100));
                 return '<div class="chart-bar-wrapper" title="' + esc(b.label) + ': ' + rpFull.format(b.total || 0) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)">'
-                    + '<small class="chart-val">' + esc((b.total || 0) > 0 ? shortRp(b.total) : '0') + '</small>'
+                    + '<small class="chart-val" style="bottom: ' + h + '%;">' + esc((b.total || 0) > 0 ? shortRp(b.total) : '0') + '</small>'
                     + '<div class="chart-bar" style="height: ' + h + '%;"></div>'
                     + '</div>';
             }).join('');
