@@ -68,7 +68,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                     <a href="{{ route('owner.total_omset') }}" class="wf-box-solid p-4 d-block text-decoration-none text-dark shadow-sm bg-white rounded-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <small class="text-muted fw-bold d-block mb-1" style="font-size: 13px;">Total Omset Hari Ini <span class="fw-normal" style="font-size: 11px;">(angka hari ini, sama dengan batang hari ini di grafik)</span></small>
+                                <small class="text-muted fw-bold d-block mb-1" style="font-size: 13px;">Total Omset Hari Ini <span class="fw-normal" style="font-size: 11px;"></span></small>
                                 <h3 class="fw-bold mb-0 text-dark" style="font-size: 28px;" id="dashOmset">-</h3>
                             </div>
                             <!-- Tombol Panah (Jarum) Diperkecil Ukurannya -->
