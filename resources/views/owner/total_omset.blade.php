@@ -39,9 +39,6 @@
         <div class="row g-3 mb-4">
             <div class="col-12">
                 <a href="{{ route('owner.total_omset') }}" class="wf-box-solid p-4 d-block text-decoration-none text-dark shadow-sm bg-white rounded-4">
-
-                <div class="wf-box-solid p-4 shadow-sm bg-white rounded-4">
-
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <small class="text-muted fw-bold d-block mb-1" style="font-size: 13px;">Total Omset Hari Ini</small>
@@ -75,21 +72,13 @@
                         </div>
                     </div>
                 </a>
-
-                </div>
-
             </div>
         </div>
 
         <!-- Per Cabang -->
         <div id="perCabangWrap" class="mb-4" style="display:none;">
-            <h5 class="fw-bold mb-1" style="font-size: 16px;">Omset per Cabang</h5>
-            <small class="text-muted" style="font-size: 12px;">(<span id="perCabangTgl">-</span>)</small>
-            <div class="row g-3 mt-2" id="perCabangList"></div>
-
             <h5 class="fw-bold mb-3" style="font-size: 16px;">Omset per Cabang</h5>
             <div class="row g-3" id="perCabangList"></div>
-
         </div>
 
         <!-- Detail Transaksi Cabang -->
@@ -110,12 +99,11 @@
                                 <th style="font-size: 13px;">Bayar</th>
                                 <th style="font-size: 13px;">Item</th>
                                 <th style="font-size: 13px;">Tanggal & Jam</th>
-
                                 <th style="font-size: 13px;" class="text-end">Total</th>
                             </tr>
                         </thead>
                         <tbody id="detailTransaksiBody" style="font-size: 13px;">
-                            <tr><td colspan="5" class="text-center text-muted py-3">Memuat...</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-3">Memuat...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -161,11 +149,10 @@
                 });
             }
 
-            // Load total + per cabang
+            // Load hari ini
             fetchJson('/api/omset').then(function (hasil) {
                 if (!hasil || !hasil.data) return;
                 document.getElementById('tglOmset').textContent = hasil.data.tanggal;
-                document.getElementById('perCabangTgl').textContent = hasil.data.tanggal;
                 document.getElementById('totalOmset').textContent = rp.format(hasil.data.total_omset);
                 document.getElementById('jmlTransaksi').textContent = hasil.data.jumlah_transaksi;
 
@@ -176,7 +163,6 @@
                     document.getElementById('jmlTransaksiSemua').textContent = res2.data.jumlah_transaksi;
 
                     const perCabangAll = res2.data.per_cabang_all || [];
-                    // Also fetch today's omset per branch for the small badge
                     let todayData = {};
                     fetchJson('/api/omset?per_cabang=1').then(function (todayRes) {
                         if (todayRes && todayRes.data && todayRes.data.per_cabang) {
@@ -195,12 +181,10 @@
                         list.innerHTML = allBranches.map(function (c) {
                             const todayOmset = todayMap[c.id] || 0;
                             const totalOmset = c.total_omset;
-                            // Color: red when 0, green when high relative to total
                             const pct = totalOmset > 0 ? Math.min(todayOmset / totalOmset, 1) : 0;
                             const r = Math.round(220 * (1 - pct));
                             const g = Math.round(60 * pct);
                             const badgeColor = 'rgb(' + r + ',' + g + ',60)';
-                            const badgeText = rp.format(todayOmset);
 
                             return '<div class="col-md-6 col-lg-4">'
                                 + '<button type="button" class="wf-box-solid p-3 d-block w-100 text-start text-decoration-none text-dark rounded-4 shadow-sm bg-white btn-cabang" data-branch-id="' + c.id + '" data-branch-nama="' + esc(c.nama) + '">'
@@ -215,7 +199,6 @@
                                 + '</div></div></button></div>';
                         }).join('');
 
-                        // Klik kartu cabang -> tampilkan semua transaksi
                         list.querySelectorAll('.btn-cabang').forEach(function (btn) {
                             btn.addEventListener('click', function () {
                                 const branchId = btn.getAttribute('data-branch-id');
@@ -249,67 +232,7 @@
                             });
                         });
                     }
-                    }).catch(function () {});
-                document.getElementById('totalOmset').textContent = rp.format(hasil.data.total_omset);
-                document.getElementById('jmlTransaksi').textContent = hasil.data.jumlah_transaksi;
-
-                const perCabang = hasil.data.per_cabang || [];
-                if (perCabang.length > 0) {
-                    document.getElementById('perCabangWrap').style.display = '';
-                    const list = document.getElementById('perCabangList');
-                    list.innerHTML = perCabang.map(function (c) {
-                        return '<div class="col-md-6 col-lg-4">'
-                            + '<button type="button" class="wf-box-solid p-3 d-block w-100 text-start text-decoration-none text-dark rounded-4 shadow-sm bg-white btn-cabang" data-branch-id="' + c.id + '" data-branch-nama="' + esc(c.nama) + '">'
-                            + '<div class="d-flex justify-content-between align-items-center">'
-                            + '<div><small class="text-muted fw-bold d-block mb-1" style="font-size: 12px;">' + esc(c.nama) + '</small>'
-                            + '<h4 class="fw-bold mb-0">' + rp.format(c.total_omset) + '</h4>'
-                            + '<small class="text-muted">' + c.jumlah_transaksi + ' transaksi</small></div>'
-                            + '<i class="bi bi-chevron-right fs-5" style="color: var(--gold-primary);"></i>'
-                            + '</div></button></div>';
-                    }).join('');
-
-                    // Klik kartu cabang -> tampilkan semua transaksi cabang itu
-                    list.querySelectorAll('.btn-cabang').forEach(function (btn) {
-                        btn.addEventListener('click', function () {
-                            const branchId = btn.getAttribute('data-branch-id');
-                            const branchNama = btn.getAttribute('data-branch-nama');
-                            document.getElementById('detailCabangNama').textContent = branchNama;
-                            document.getElementById('detailCabangWrap').style.display = '';
-                            const tbody = document.getElementById('detailTransaksiBody');
-                            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Memuat...</td></tr>';
-                            document.getElementById('detailCabangWrap').scrollIntoView({ behavior: 'smooth' });
-
-                            fetchJson('/api/omset/branch/' + branchId).then(function (res) {
-                                if (!res || !res.data) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Gagal memuat.</td></tr>'; return; }
-                                const trxs = res.data.transaksi || [];
-                                if (trxs.length === 0) {
-                                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada transaksi hari ini.</td></tr>';
-                                    return;
-                                }
-                                tbody.innerHTML = trxs.map(function (t) {
-                                    // Tampilkan nama produk + jumlah + harga satuan supaya
-                                    // tidak ada baris "Item: -" walau items kosong.
-                                    var list = t.items || [];
-                                    var items = list.length
-                                        ? list.map(function (i) {
-                                            return esc(i.nama || i.sku || 'Produk') + ' x' + (i.jumlah || 0)
-                                                + (i.harga ? ' @ ' + rp.format(i.harga) : '');
-                                        }).join('<br>')
-                                        : '-';
-                                    return '<tr>'
-                                        + '<td>#' + t.id + '</td>'
-                                        + '<td>' + esc(t.kasir || '-') + '</td>'
-                                        + '<td>' + esc(t.label_bayar || '-') + '</td>'
-                                        + '<td>' + items + '</td>'
-                                        + '<td class="text-end">' + rp.format(t.total) + '</td>'
-                                        + '</tr>';
-                                }).join('');
-                            }).catch(function () {
-                                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Gagal memuat.</td></tr>';
-                            });
-                        });
-                    });
-                }
+                }).catch(function () {});
             }).catch(function () {});
 
             document.getElementById('btnTutupDetail').addEventListener('click', function () {
