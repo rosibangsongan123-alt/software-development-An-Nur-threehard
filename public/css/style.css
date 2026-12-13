@@ -157,38 +157,6 @@ body {
     border-color: var(--gold-primary);
 }
 
-/* =================================================================
-   CHART COMPONENT
-   ================================================================= */
-.chart-bar-container {
-    height: 180px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-around;
-    padding-top: 20px;
-}
-
-.chart-bar-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100%;
-    justify-content: flex-end;
-    width: 11%;
-}
-
-.chart-bar {
-    width: 100%;
-    max-width: 32px;
-    background: linear-gradient(180deg, var(--gold-primary) 0%, #C59B27 100%);
-    border-radius: 8px 8px 4px 4px;
-    transition: height 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s;
-}
-
-.chart-bar-wrapper:hover .chart-bar {
-    filter: brightness(1.1);
-    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
-}
 
 /* =================================================================
    SCANNER BARCODE (Issue #41) — area kamera + kotak fokus
@@ -272,5 +240,176 @@ body {
     color: rgba(255, 255, 255, 0.65);
     background: radial-gradient(circle at center, #1c1c1c 0%, #000 100%);
 }
+
+/* =================================================================
+   CHART DYNAMIC RENDERING (Owner + Kasir dashboard)
+   ================================================================= */
+.chart-box {
+    height: 220px;
+    display: flex;
+    align-items: stretch;
+    position: relative;
+    overflow: visible;
+    padding-top: 16px; /* ruang label Y paling atas (mis. 1,6jt) supaya tidak terpotong */
+}
+
+.chart-yaxis {
+    position: absolute;
+    left: 0;
+    top: 16px;      /* sejajar atas area plot (chart-box padding-top) */
+    bottom: 18px;   /* 18px = tinggi baris label sumbu X, biar 0 pas di dasar bar */
+    width: 50px;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Label sumbu Y diposisikan absolut supaya `bottom: X%` dari JS benar-benar
+   dipakai: 0 di paling bawah, makin ke atas makin besar. Kalau span dibiarkan
+   ikut flex, urutannya cuma mengikuti urutan HTML (0 malah nangkring di atas). */
+.chart-yaxis span {
+    position: absolute;
+    right: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    transform: translateY(50%);
+    white-space: nowrap;
+}
+
+.chart-plot {
+    margin-left: 50px;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 18px; /* ruang untuk label sumbu X */
+}
+
+/* Gridline dan bar WAJIB menempati kotak yang SAMA (absolut, ditumpuk).
+   Dulu keduanya flex:1 sehingga gridline dapat separuh atas dan bar separuh
+   bawah -> skala sumbu Y tidak nyambung dengan tinggi bar. */
+#chartGrid {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 18px;
+    left: 0;
+}
+
+.chart-gridline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed rgba(212, 175, 55, 0.25);
+}
+
+.chart-gridline.base {
+    border-top-color: rgba(128, 128, 128, 0.5);
+    border-top-style: solid;
+}
+
+.chart-bars-inner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 18px;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-evenly;
+    min-height: 0;
+    padding: 0 4px;
+    z-index: 1;
+}
+
+/* Tiap batang = satu kolom penuh setinggi area plot; bar sendiri digambar
+   dari dasar (absolute bottom:0) dan tinggi % dihitung dari kolom itu, jadi
+   tinggi bar benar-benar sebanding dengan label sumbu Y. */
+.chart-bar-wrapper {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    max-width: 48px;
+    min-width: 20px;
+}
+
+.chart-val {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;              /* digeser JS tepat di atas ujung bar */
+    font-size: 10px;
+    color: var(--gold-hover);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1;
+    transform: translateY(-100%);
+    margin-bottom: 3px;
+    pointer-events: none;
+    z-index: 4;             /* di atas gridline supaya tidak terpotong garis putus */
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+}
+
+.chart-bar {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    min-height: 4px;
+    background: linear-gradient(180deg, #D4AF37 0%, #B8962E 100%);
+    border-radius: 3px 3px 0 0;
+    transition: height 0.3s ease;
+    cursor: default;
+}
+
+.chart-bar:hover {
+    background: linear-gradient(180deg, #E8C547 0%, #D4AF37 100%);
+}
+
+.chart-xlabels {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 18px;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: flex-start;
+    text-align: center;
+    padding: 0 4px;
+}
+
+.chart-xlabels small {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+/* Filter "Hari" = 24 bar (per jam): bar lebih tipis, label X ditipiskan. */
+.chart-bars-inner.rapat .chart-bar-wrapper {
+    max-width: 20px;
+    min-width: 6px;
+}
+
+.chart-bars-inner.rapat .chart-bar {
+    width: 10px;
+}
+
+.chart-bars-inner.rapat .chart-val {
+    font-size: 8px;
+}
+
+.chart-xlabels.rapat {
+    justify-content: space-between;
+}
+
+.chart-xlabels.rapat small {
+    flex: 1 1 auto;
+    font-size: 8px;
+}
+
+.chart-xlabels.rapat small.genap {
+    visibility: hidden;
+}
+
 
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\OmsetController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
@@ -157,4 +158,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
     | Owner tidak bisa mengubah role/nonaktifkan/menghapus akun dirinya sendiri.
     */
     Route::apiResource('users', UserController::class);
+
+    /*
+    | Omset & Grafik Penjualan.
+    |   GET /api/omset                      total omset satu tanggal (?date=YYYY-MM-DD)
+    |                                       + per_cabang untuk owner
+    |   GET /api/omset/chart?filter=...     series grafik (hari|minggu|bulan|tahun)
+    |   GET /api/omset/branch/{id}          semua transaksi satu cabang pada tanggal itu
+    |
+    | Kasir hanya menerima agregat miliknya sendiri; owner semua.
+    */
+    Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
+    Route::get('/omset/sempurna', [OmsetController::class, 'sempurna'])->name('api.omset.sempurna');
+    Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
+    Route::get('/omset/branch/{branchId}', [OmsetController::class, 'transactions'])->name('api.omset.branch');
+    Route::get('/omset/branch/{branchId}/all', [OmsetController::class, 'allTransactions'])->name('api.omset.allTransactions');
 });

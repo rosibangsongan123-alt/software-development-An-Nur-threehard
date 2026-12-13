@@ -194,16 +194,50 @@ class CheckoutController extends Controller
             return ['item' => $rincian, 'total' => $total];
         });
 
+        // 3) Catat baris transactions — ini yang dibaca kartu Total Omset dan
+        //    grafik penjualan, jadi angka kartu == angka grafik == stok terpotong.
+        $metodeBayar = (string) $request->input('metode_bayar', 'tunai');
+        $channel = $request->input('channel');
+
+        // Kiriman lama 'qris' dipetakan ke transfer + qris.
+        if ($metodeBayar === 'qris') {
+            $metodeBayar = 'transfer';
+            $channel = $channel ?: 'qris';
+        }
+        if ($metodeBayar !== 'transfer') {
+            $channel = null;
+        }
+
+        // branch_id TIDAK BOLEH NULL: owner tidak punya branch_id, dan transaksi
+        // NULL membuat kartu per cabang kosong / nama cabang "-".
+        $branchId = $request->input('branch_id')
+            ?? $request->user()?->branch_id
+            ?? DB::table('branches')->min('id');
+
+        $transaksi = DB::table('transactions')->insertGetId([
+            'user_id' => $request->user()?->id,
+            'branch_id' => $branchId ? (int) $branchId : null,
+            'metode_bayar' => $metodeBayar,
+            'channel' => $channel ? (string) $channel : null,
+            'total' => $ringkasan['total'],
+            'jumlah_unit' => array_sum(array_column($ringkasan['item'], 'jumlah')),
+            'items' => json_encode($ringkasan['item'], JSON_UNESCAPED_UNICODE),
+            'tanggal' => $tanggal,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         return $this->success(
             message: 'Checkout berhasil — stok sudah dipotong otomatis.',
             data: [
                 'transaksi' => [
+                    'id' => $transaksi,
                     'tanggal' => $tanggal,
                     'kasir' => $request->user()?->name,
                     'jumlah_item' => count($ringkasan['item']),
                     'total_unit' => array_sum(array_column($ringkasan['item'], 'jumlah')),
                     'total_harga' => $ringkasan['total'],
-                    'metode_bayar' => $request->input('metode_bayar', 'tunai'),
+                    'metode_bayar' => $metodeBayar,
                 ],
                 'item' => $ringkasan['item'],
                 'stok_menipis' => array_values(array_filter(
