@@ -161,6 +161,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
     Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
     Route::get('/omset/branch/{id}', [OmsetController::class, 'transactions'])->whereNumber('id')->name('api.omset.transactions');
+    Route::get('/omset/sempurna', [OmsetController::class, 'sempurna'])->name('api.omset.sempurna');
+    Route::get('/omset/branch/{id}/all', [OmsetController::class, 'allTransactions'])->whereNumber('id')->name('api.omset.allTransactions');
 
     /*
     | Issue #42 — Validasi & Pemotongan Stok saat checkout.
@@ -255,6 +257,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
     Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
     Route::get('/omset/branch/{id}', [OmsetController::class, 'transactions'])->whereNumber('id')->name('api.omset.transactions');
+    Route::get('/omset/sempurna', [OmsetController::class, 'sempurna'])->name('api.omset.sempurna');
+    Route::get('/omset/branch/{id}/all', [OmsetController::class, 'allTransactions'])->whereNumber('id')->name('api.omset.allTransactions');
 
     /*
     | Issue #36 — CRUD Pengeluaran Operasional.

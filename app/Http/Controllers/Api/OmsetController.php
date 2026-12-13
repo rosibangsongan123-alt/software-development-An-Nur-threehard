@@ -195,4 +195,119 @@ class OmsetController extends Controller
             ],
         ], 200);
     }
+
+    /**
+     * GET /api/omset/sempurna — total omset seluruh masa (tanpa filter tanggal)
+     *           + breakdown per cabang.
+     */
+    public function sempurna(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // Semua transaksi yang belum di-void.
+        $q = Transaction::query()
+            ->whereNotNull('total')
+            ->when($user !== null && !$user->isOwner(), fn ($qq) => $qq->where('user_id', $user->id))
+            ->when($user !== null && !$user->isOwner(), fn ($qq) => $qq->where('branch_id', $user->branch_id ?? 0));
+
+        $totalOmset = (int) $q->sum('total');
+        $jumlahTransaksi = (int) $q->count();
+
+        // Per-cabang all-time (hanya owner).
+        $perCabangAll = [];
+        if ($user && $user->isOwner()) {
+            foreach (Branch::query()->orderBy('id')->get() as $b) {
+                $perCabangAll[(int) $b->id] = [
+                    'id' => (int) $b->id,
+                    'nama' => $b->name,
+                    'total_omset' => 0,
+                    'jumlah_transaksi' => 0,
+                ];
+            }
+
+            $rows = Transaction::query()
+                ->whereNotNull('total')
+                ->get();
+
+            foreach ($rows as $t) {
+                $bid = $t->branch_id;
+                // branch_id NULL → hitung ke cabang pertama
+                if ($bid === null || $bid === 0) {
+                    $bid = (int) Branch::query()->min('id');
+                }
+                if (!isset($perCabangAll[$bid])) {
+                    $perCabangAll[$bid] = [
+                        'id' => $bid,
+                        'nama' => 'Unknown',
+                        'total_omset' => 0,
+                        'jumlah_transaksi' => 0,
+                    ];
+                }
+                $perCabangAll[$bid]['total_omset'] += (int) $t->total;
+                $perCabangAll[$bid]['jumlah_transaksi']++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'total_omset' => $totalOmset,
+                'jumlah_transaksi' => $jumlahTransaksi,
+                'per_cabang_all' => array_values($perCabangAll),
+            ],
+        ], 200);
+    }
+
+    /**
+     * GET /api/omset/branch/{id}/all — semua transaksi satu cabang tanpa filter tanggal.
+     */
+    public function allTransactions(Request $request, int $branchId): JsonResponse
+    {
+        $user = $request->user();
+        if ($user && !$user->isOwner() && $user->branch_id !== $branchId) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $firstId = (int) Branch::query()->min('id');
+
+        $transaksi = Transaction::query()
+            ->where(function ($q) use ($branchId, $firstId) {
+                $q->where('branch_id', $branchId);
+                if ($firstId == $branchId) {
+                    $q->orWhereNull('branch_id');
+                }
+            })
+            ->whereNotNull('total')
+            ->with(['user:id,name'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function ($trx) {
+                $itemsRaw = is_array($trx->items) ? $trx->items : json_decode($trx->items ?? '[]', true);
+                $sku = [];
+                foreach ((array) $itemsRaw as $it) {
+                    $sku[] = ($it['nama'] ?? $it['sku'] ?? 'Produk') . ' x' . ($it['jumlah'] ?? 0);
+                }
+
+                $d = Carbon::parse($trx->tanggal);
+
+                return [
+                    'id' => $trx->id,
+                    'tanggal' => $d->format('d M Y'),
+                    'jam' => $d->format('H:i'),
+                    'kasir' => $trx->user?->name ?? '-',
+                    'label_bayar' => $trx->metodeLabel(),
+                    'item' => implode(', ', $sku) ?: '-',
+                    'total' => (int) $trx->total,
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'cabang_id' => $branchId,
+                'transaksi' => $transaksi,
+            ],
+        ], 200);
+    }
 }
