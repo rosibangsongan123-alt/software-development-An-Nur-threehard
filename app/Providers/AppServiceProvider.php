@@ -45,5 +45,19 @@ class AppServiceProvider extends ServiceProvider
                     ], 429);
                 });
         });
+
+        // Rate limiter endpoint forgot / reset password (Issue #57).
+        RateLimiter::for('forgot-password', function (Request $request): Limit {
+            $key = $request->ip().'|'.strtolower((string) $request->input('email'));
+
+            return Limit::perMinutes(1, 3)->by($key)
+                ->response(function () {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Terlalu banyak permintaan reset kata sandi. Coba lagi dalam 1 menit.',
+                        'errors' => ['email' => ['Terlalu banyak permintaan reset.']],
+                    ], 429);
+                });
+        });
     }
 }

@@ -136,37 +136,16 @@
                     </div>
                     <span class="badge rounded-pill bg-light text-dark border" style="font-size: 12px; border-color: var(--gold-border) !important;">Minggu Ini</span>
                 </div>
-                
-                <div class="chart-bar-container">
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 55%;" data-bs-toggle="tooltip" title="Senin: 11 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sen</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 70%;" data-bs-toggle="tooltip" title="Selasa: 14 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sel</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 85%;" data-bs-toggle="tooltip" title="Rabu: 17 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Rab</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 60%;" data-bs-toggle="tooltip" title="Kamis: 12 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Kam</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 45%;" data-bs-toggle="tooltip" title="Jumat: 9 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Jum</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 95%;" data-bs-toggle="tooltip" title="Sabtu: 20 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Sab</small>
-                    </div>
-                    <div class="chart-bar-wrapper">
-                        <div class="chart-bar" style="height: 65%;" data-bs-toggle="tooltip" title="Minggu: 13 Transaksi"></div>
-                        <small class="fw-bold text-muted mt-2" style="font-size: 12px;">Min</small>
+
+                <div class="chart-box">
+                    <div class="chart-yaxis" id="chartYAxis"></div>
+                    <div class="chart-plot">
+                        <div id="chartGrid" aria-hidden="true"></div>
+                        <div class="chart-bar-container" id="chartContainer"></div>
+                        <div class="chart-xlabels" id="chartXLabels"></div>
                     </div>
                 </div>
+                <div id="chartEmpty" class="text-center text-muted small py-3" style="display:none;">Belum ada transaksi pada periode ini</div>
             </div>
         </main>
     </div>
@@ -253,6 +232,86 @@
                 }
             }
         } catch (e) { /* diabaikan */ }
+    })();
+
+    // Grafik penjualan Kasir: 7 hari terakhir dari GET /api/omset/chart?filter=minggu
+    // (kasir hanya menerima transaksi miliknya sendiri; hitungan ditaruh server).
+    (function () {
+        var TOKEN = localStorage.getItem('annur_token') || '';
+        if (!TOKEN) return;
+
+        function shortRp(v) {
+            v = Number(v) || 0;
+            if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.', ',').replace(',0', '') + 'jt';
+            if (v >= 1000) return Math.round(v / 1000) + 'rb';
+            return String(v);
+        }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+        fetch('/api/omset/chart?filter=minggu', {
+            headers: { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' }
+        }).then(function (res) {
+            if (res.status === 401) return null;
+            return res.json();
+        }).then(function (hasil) {
+            if (!hasil || !hasil.data || !hasil.data.series) return;
+            var series = hasil.data.series;
+            var container = document.getElementById('chartContainer');
+            var emptyEl = document.getElementById('chartEmpty');
+            if (!container) return;
+
+            var maxTotal = Math.max.apply(null, series.map(function (b) { return b.total || 0; }).concat([0]));
+            if (maxTotal === 0) {
+                container.innerHTML = '';
+                var gEl0 = document.getElementById('chartGrid');
+                var yEl0 = document.getElementById('chartYAxis');
+                var xEl0 = document.getElementById('chartXLabels');
+                if (gEl0) gEl0.innerHTML = '';
+                if (yEl0) yEl0.innerHTML = '';
+                if (xEl0) xEl0.innerHTML = '';
+                if (emptyEl) emptyEl.style.display = '';
+                return;
+            }
+            if (emptyEl) emptyEl.style.display = 'none';
+
+            var rpFull = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            function niceStep(raw) {
+                var pow = Math.pow(10, Math.floor(Math.log10(raw)));
+                var n = raw / pow;
+                var mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+                return mult * pow;
+            }
+            var step = niceStep(Math.max(1, maxTotal / 4));
+            var top = step * 4;
+
+            // garis bantu + label sumbu Y (mis. 100rb)
+            var gridEl = document.getElementById('chartGrid');
+            var yAxisEl = document.getElementById('chartYAxis');
+            if (gridEl && yAxisEl) {
+                var gridHtml = '', yHtml = '';
+                for (var i = 0; i <= 4; i++) {
+                    var val = step * i;
+                    var pct = (val / top) * 100;
+                    gridHtml += '<div class="chart-gridline' + (i === 0 ? ' base' : '') + '" style="bottom: ' + pct + '%"></div>';
+                    yHtml += '<span style="bottom: ' + pct + '%;">' + esc(shortRp(val)) + '</span>';
+                }
+                gridEl.innerHTML = gridHtml;
+                yAxisEl.innerHTML = yHtml;
+            }
+
+            container.innerHTML = series.map(function (b) {
+                var h = Math.max(4, Math.round(((b.total || 0) / top) * 100));
+                return '<div class="chart-bar-wrapper" title="' + esc(b.label) + ': ' + rpFull.format(b.total || 0) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)">'
+                    + '<small class="chart-val">' + esc((b.total || 0) > 0 ? shortRp(b.total) : '0') + '</small>'
+                    + '<div class="chart-bar" style="height: ' + h + '%;"></div>'
+                    + '</div>';
+            }).join('');
+
+            var xEl = document.getElementById('chartXLabels');
+            if (xEl) {
+                xEl.innerHTML = series.map(function (b) { return '<small>' + esc(b.label) + '</small>'; }).join('');
+            }
+        }).catch(function () { /* API mati: grafik kosong */ });
     })();
     </script>
 </body>

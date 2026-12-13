@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Owner An-Nur',
                 'password' => 'password',
+                'password_plain' => 'password',
                 'role' => User::ROLE_OWNER,
                 'is_active' => true,
             ]
@@ -55,6 +56,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Kasir Pusat',
                 'password' => 'password',
+                'password_plain' => 'password',
                 'role' => User::ROLE_KASIR,
                 'is_active' => true,
                 'branch_id' => $cabangPusat->id,

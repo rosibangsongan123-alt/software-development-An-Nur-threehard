@@ -190,6 +190,96 @@ body {
     box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
 }
 
+/* Grafik dengan garis bantu (grid) + nilai tiap bar.
+   Struktur: .chart-box > .chart-yaxis (label rupiah) + .chart-plot (grid + bar) */
+.chart-box {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.chart-yaxis {
+    position: relative;
+    width: 58px;
+    height: 188px;
+    margin-bottom: 22px;
+    flex: 0 0 58px;
+}
+
+.chart-yaxis span {
+    position: absolute;
+    right: 0;
+    transform: translateY(50%);
+    font-size: 10px;
+    font-weight: 700;
+    color: #9a8455;
+    white-space: nowrap;
+}
+
+.chart-plot {
+    position: relative;
+    flex: 1 1 auto;
+    height: 210px;
+    min-width: 0;
+}
+
+.chart-plot .chart-bar-container {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 22px;
+    height: auto;
+    padding-top: 0;
+    align-items: flex-end;
+}
+
+.chart-gridline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed #ece5d3;
+    pointer-events: none;
+}
+
+#chartGrid {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 22px;
+}
+
+.chart-gridline.base {
+    border-top: 1px solid #d9cfae;
+}
+
+.chart-xlabels {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 22px;
+    display: flex;
+    justify-content: space-around;
+}
+
+.chart-xlabels small {
+    width: 11%;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #8a8a8a;
+}
+
+.chart-val {
+    font-size: 10px;
+    font-weight: 700;
+    color: #8a6d1f;
+    margin-bottom: 3px;
+    white-space: nowrap;
+}
+
 /* =================================================================
    SCANNER BARCODE (Issue #41) — area kamera + kotak fokus
    ================================================================= */

@@ -69,7 +69,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <small class="text-muted fw-bold d-block mb-1" style="font-size: 13px;">Total Omset</small>
-                                <h3 class="fw-bold mb-0 text-dark" style="font-size: 28px;">Rp 4.250.000</h3>
+                                <h3 class="fw-bold mb-0 text-dark" style="font-size: 28px;" id="dashOmset">-</h3>
                             </div>
                             <!-- Tombol Panah (Jarum) Diperkecil Ukurannya -->
                             <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
@@ -163,37 +163,22 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                         <small class="text-muted">Analisis Performa Toko</small>
                     </div>
                     <div class="btn-group wf-box p-1 bg-white border" role="group" style="font-size: 12px; border-color: var(--gold-border) !important; border-radius: 10px;">
-                        <a href="dasboard.php?filter=hari" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'hari') ? 'wf-btn-dark' : 'text-dark'; ?>">Hari</a>
-                        <a href="dasboard.php?filter=minggu" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'minggu') ? 'wf-btn-dark' : 'text-dark'; ?>">Minggu</a>
-                        <a href="dasboard.php?filter=bulan" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'bulan') ? 'wf-btn-dark' : 'text-dark'; ?>">Bulan</a>
-                        <a href="dasboard.php?filter=tahun" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'tahun') ? 'wf-btn-dark' : 'text-dark'; ?>">Tahun</a>
+                        <a href="?filter=hari" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'hari') ? 'wf-btn-dark' : 'text-dark'; ?>">Hari</a>
+                        <a href="?filter=minggu" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'minggu') ? 'wf-btn-dark' : 'text-dark'; ?>">Minggu</a>
+                        <a href="?filter=bulan" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'bulan') ? 'wf-btn-dark' : 'text-dark'; ?>">Bulan</a>
+                        <a href="?filter=tahun" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'tahun') ? 'wf-btn-dark' : 'text-dark'; ?>">Tahun</a>
                     </div>
                 </div>
 
-                <div class="chart-bar-container">
-                    <?php if ($filter == 'hari'): ?>
-                        <?php $labels = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
-                        $heights = [20, 45, 75, 50, 65, 85, 40]; ?>
-                    <?php elseif ($filter == 'bulan'): ?>
-                        <?php $labels = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
-                        $heights = [60, 80, 55, 90]; ?>
-                    <?php elseif ($filter == 'tahun'): ?>
-                        <?php $labels = ['Jan', 'Mar', 'Mei', 'Jul', 'Sep', 'Nov'];
-                        $heights = [40, 55, 70, 65, 85, 95]; ?>
-                    <?php else: ?>
-                        <?php $labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-                        $heights = [45, 30, 50, 25, 60, 75, 35]; ?>
-                    <?php endif; ?>
-
-                    <?php foreach ($labels as $index => $label): 
-                        $h = $heights[$index % count($heights)];
-                    ?>
-                        <div class="chart-bar-wrapper">
-                            <div class="chart-bar" style="height: <?php echo $h; ?>%;"></div>
-                            <small class="fw-bold text-muted mt-2" style="font-size: 12px;"><?php echo $label; ?></small>
-                        </div>
-                    <?php endforeach; ?>
+                <div class="chart-box">
+                    <div class="chart-yaxis" id="chartYAxis"></div>
+                    <div class="chart-plot">
+                        <div id="chartGrid" aria-hidden="true"></div>
+                        <div class="chart-bar-container" id="chartContainer"></div>
+                        <div class="chart-xlabels" id="chartXLabels"></div>
+                    </div>
                 </div>
+                <div id="chartEmpty" class="text-center text-muted small py-3" style="display:none;">Belum ada transaksi pada periode ini</div>
             </div>
         </main>
     </div>
@@ -211,7 +196,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
         </div>
         <div class="offcanvas-body px-3 py-4 d-flex flex-column justify-content-between">
             <div class="nav flex-column">
-                <a href="dasboard.php" class="nav-link-wf active">
+                <a href="{{ route('owner.dashboard') }}" class="nav-link-wf active">
                     <i class="bi bi-grid-1x2-fill fs-5"></i>
                     <span>Dashboard</span>
                 </a>
@@ -287,6 +272,101 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                 document.getElementById('dashStokHabis').textContent = s.out_of_stock_count + ' Varian';
             }).catch(function () {
                 // API mati / jaringan bermasalah: kartu tetap menampilkan "-"
+            });
+
+            // Total Omset hari ini dari GET /api/omset (sum transactions.total)
+            fetch('/api/omset', {
+                headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+            }).then(function (res) {
+                if (res.status === 401) { return null; }
+                return res.json();
+            }).then(function (hasil) {
+                if (!hasil || !hasil.data) return;
+                const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+                document.getElementById('dashOmset').textContent = rp.format(hasil.data.total_omset);
+            }).catch(function () {
+                // API mati: kartu tetap "-"
+            });
+
+            // Grafik penjualan dari GET /api/omset/chart?filter=...
+            const CURRENT_FILTER = new URLSearchParams(window.location.search).get('filter') || 'minggu';
+            fetch('/api/omset/chart?filter=' + encodeURIComponent(CURRENT_FILTER), {
+                headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+            }).then(function (res) {
+                if (res.status === 401) { return null; }
+                return res.json();
+            }).then(function (hasil) {
+                if (!hasil || !hasil.data || !hasil.data.series) return;
+                const container = document.getElementById('chartContainer');
+                const emptyEl = document.getElementById('chartEmpty');
+                if (!container) return;
+                const series = hasil.data.series;
+                const maxTotal = Math.max.apply(null, series.map(function (b) { return b.total || 0; }).concat([0]));
+                if (maxTotal === 0) {
+                    container.innerHTML = '';
+                    const gEl = document.getElementById('chartGrid');
+                    const yEl = document.getElementById('chartYAxis');
+                    const xEl0 = document.getElementById('chartXLabels');
+                    if (gEl) gEl.innerHTML = '';
+                    if (yEl) yEl.innerHTML = '';
+                    if (xEl0) xEl0.innerHTML = '';
+                    if (emptyEl) emptyEl.style.display = '';
+                    return;
+                }
+                if (emptyEl) emptyEl.style.display = 'none';
+
+                // Rupiah ringkas: 12.500 -> "13rb", 1.250.000 -> "1,3jt"
+                function shortRp(v) {
+                    v = Number(v) || 0;
+                    if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.', ',').replace(',0', '') + 'jt';
+                    if (v >= 1000) return Math.round(v / 1000) + 'rb';
+                    return String(v);
+                }
+                function esc(s) { return String(s ?? '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+                const rpFull = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+                // Skala sumbu Y dibulatkan ke angka "cantik" (1,2,5 x 10^n) supaya
+                // label terbaca rapi: 63rb/125rb -> 50rb/100rb/150rb/200rb.
+                function niceStep(raw) {
+                    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+                    const n = raw / pow;
+                    const mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+                    return mult * pow;
+                }
+                const step = niceStep(Math.max(1, maxTotal / 4));
+                const top = step * 4;
+                const gridEl = document.getElementById('chartGrid');
+                const yAxisEl = document.getElementById('chartYAxis');
+                if (gridEl && yAxisEl) {
+                    let gridHtml = '';
+                    let yHtml = '';
+                    for (let i = 0; i <= 4; i++) {
+                        const val = step * i;
+                        const bottomPct = (val / top) * 100; // posisi terhadap tinggi plot bar
+                        gridHtml += '<div class="chart-gridline' + (i === 0 ? ' base' : '') + '" style="bottom: ' + bottomPct + '%"></div>';
+                        yHtml += '<span style="bottom: ' + bottomPct + '%;">' + esc(shortRp(val)) + '</span>';
+                    }
+                    gridEl.innerHTML = gridHtml;
+                    yAxisEl.innerHTML = yHtml;
+                }
+
+                // Bar + label nilai di atas tiap bar (mis. Sab: 250rb)
+                container.innerHTML = series.map(function (b) {
+                    const h = Math.max(4, Math.round((b.total / top) * 100));
+                    return '<div class="chart-bar-wrapper" title="' + esc(b.label) + ': ' + rpFull.format(b.total) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)">'
+                        + '<small class="chart-val">' + esc(b.total > 0 ? shortRp(b.total) : '0') + '</small>'
+                        + '<div class="chart-bar" style="height: ' + h + '%;"></div>'
+                        + '</div>';
+                }).join('');
+
+                const xEl = document.getElementById('chartXLabels');
+                if (xEl) {
+                    xEl.innerHTML = series.map(function (b) {
+                        return '<small>' + esc(b.label) + '</small>';
+                    }).join('');
+                }
+            }).catch(function () {
+                // API mati: grafik kosong
             });
         })();
     </script>

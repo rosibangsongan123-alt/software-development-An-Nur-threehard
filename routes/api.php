@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\CashClosingController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\ExpenseController;
+use App\Http\Controllers\Api\OmsetController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\StockController;
@@ -31,6 +32,21 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('api.login');
+
+/*
+| Issue #57 — Lupa & Reset Kata Sandi (publik, belum login).
+|   POST /api/forgot-password  email -> buat token + email tautan reset (#59)
+|   POST /api/reset-password   email + token + password baru -> ganti password (#60)
+| Dibatasi throttle:forgot-password (1/menit per IP+email, lihat AppServiceProvider).
+| Balasan forgot-password selalu sama supaya tidak membocorkan email yang terdaftar.
+*/
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+    ->middleware('throttle:forgot-password')
+    ->name('api.forgot-password');
+
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:forgot-password')
+    ->name('api.reset-password');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
@@ -135,6 +151,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
     */
     Route::get('/cash-closing', [CashClosingController::class, 'show'])->name('api.cash-closing.show');
     Route::post('/cash-closing', [CashClosingController::class, 'store'])->name('api.cash-closing.store');
+
+    /*
+    | Omset harian — total nilai penjualan dari tabel transactions.
+    | GET /api/omset?date=YYYY-MM-DD
+    | GET /api/omset/branch/{id}?date=YYYY-MM-DD  detail transaksi per cabang
+    | GET /api/omset/chart?date=YYYY-MM-DD&filter=minggu  grafik penjualan per periode
+    */
+    Route::get('/omset', [OmsetController::class, 'index'])->name('api.omset.index');
+    Route::get('/omset/chart', [OmsetController::class, 'chart'])->name('api.omset.chart');
+    Route::get('/omset/branch/{id}', [OmsetController::class, 'transactions'])->whereNumber('id')->name('api.omset.transactions');
 
     /*
     | Issue #42 — Validasi & Pemotongan Stok saat checkout.
