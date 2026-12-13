@@ -161,6 +161,7 @@ class OmsetController extends Controller
     }
 
     /**
+<<<<<<< HEAD
      * GET /api/omset/sempurna — total omset seluruh masa (tanpa filter tanggal).
      */
     public function sempurna(Request $request): JsonResponse
@@ -224,6 +225,8 @@ class OmsetController extends Controller
     }
 
     /**
+=======
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
      * GET /api/omset/chart?filter=hari|minggu|bulan|tahun
      *
      * Series grafik. Semua bucket SELALU dikirim lengkap (termasuk nol)
@@ -427,6 +430,7 @@ class OmsetController extends Controller
             ],
         ], 200);
     }
+<<<<<<< HEAD
 
     /**
      * GET /api/omset/branch/{id}/all — semua transaksi cabang tanpa filter tanggal.
@@ -505,4 +509,6 @@ class OmsetController extends Controller
             ],
         ], 200);
     }
+=======
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
 }

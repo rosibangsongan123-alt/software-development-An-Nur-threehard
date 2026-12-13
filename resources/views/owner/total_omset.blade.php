@@ -38,7 +38,11 @@
         <!-- Kartu Total Omset -->
         <div class="row g-3 mb-4">
             <div class="col-12">
+<<<<<<< HEAD
                 <a href="{{ route('owner.total_omset') }}" class="wf-box-solid p-4 d-block text-decoration-none text-dark shadow-sm bg-white rounded-4">
+=======
+                <div class="wf-box-solid p-4 shadow-sm bg-white rounded-4">
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <small class="text-muted fw-bold d-block mb-1" style="font-size: 13px;">Total Omset Hari Ini</small>
@@ -51,6 +55,7 @@
                             <i class="bi bi-cash-stack text-warning fs-4"></i>
                         </div>
                     </div>
+<<<<<<< HEAD
                 </a>
             </div>
         </div>
@@ -72,14 +77,22 @@
                         </div>
                     </div>
                 </a>
+=======
+                </div>
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
             </div>
         </div>
 
         <!-- Per Cabang -->
         <div id="perCabangWrap" class="mb-4" style="display:none;">
+<<<<<<< HEAD
             <h5 class="fw-bold mb-1" style="font-size: 16px;">Omset per Cabang</h5>
             <small class="text-muted" style="font-size: 12px;">(<span id="perCabangTgl">-</span>)</small>
             <div class="row g-3 mt-2" id="perCabangList"></div>
+=======
+            <h5 class="fw-bold mb-3" style="font-size: 16px;">Omset per Cabang</h5>
+            <div class="row g-3" id="perCabangList"></div>
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
         </div>
 
         <!-- Detail Transaksi Cabang -->
@@ -99,7 +112,10 @@
                                 <th style="font-size: 13px;">Kasir</th>
                                 <th style="font-size: 13px;">Bayar</th>
                                 <th style="font-size: 13px;">Item</th>
+<<<<<<< HEAD
                                 <th style="font-size: 13px;">Tanggal & Jam</th>
+=======
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
                                 <th style="font-size: 13px;" class="text-end">Total</th>
                             </tr>
                         </thead>
@@ -154,6 +170,7 @@
             fetchJson('/api/omset').then(function (hasil) {
                 if (!hasil || !hasil.data) return;
                 document.getElementById('tglOmset').textContent = hasil.data.tanggal;
+<<<<<<< HEAD
                 document.getElementById('perCabangTgl').textContent = hasil.data.tanggal;
                 document.getElementById('totalOmset').textContent = rp.format(hasil.data.total_omset);
                 document.getElementById('jmlTransaksi').textContent = hasil.data.jumlah_transaksi;
@@ -193,13 +210,14 @@
 
                             return '<div class="col-md-6 col-lg-4">'
                                 + '<button type="button" class="wf-box-solid p-3 d-block w-100 text-start text-decoration-none text-dark rounded-4 shadow-sm bg-white btn-cabang" data-branch-id="' + c.id + '" data-branch-nama="' + esc(c.nama) + '">'
+                                + '<div class="d-flex justify-content-between align-items-center gap-3">'
                                 + '<div>'
-                                + '<small class="text-muted fw-bold d-block mb-1" style="font-size: 12px;">' + esc(c.nama) + '</small>'
-                                + '<h4 class="fw-bold mb-0">Rp ' + totalOmset.toLocaleString("id-ID") + '</h4>'
-                                + '<small class="text-muted">' + c.jumlah_transaksi + ' transaksi</small></div>'
-                                + '<div class="d-flex flex-column align-items-end gap-2 justify-content-center">'
-                                + '<span class="badge rounded-pill d-inline-block" style="font-size: 10px; padding: 4px 10px; background-color: ' + badgeColor + '; color: #fff; line-height: 1.3;">Hari Ini = ' + badgeText + '</span>'
-                                + '<i class="bi bi-chevron-right fs-5" style="color: var(--gold-primary);"></i>'
+                                + '<small class="text-muted fw-bold d-block mb-1" style="font-size: 11px;">' + esc(c.nama) + '</small>'
+                                + '<h4 class="fw-bold mb-0" style="font-size: 24px;">Rp ' + totalOmset.toLocaleString("id-ID") + '</h4>'
+                                + '<small class="text-muted">(' + c.jumlah_transaksi + ' transaksi)</small></div>'
+                                + '<div class="d-flex flex-column align-items-end gap-1 justify-content-center" style="flex-shrink:0;">'
+                                + '<span class="badge rounded-pill" style="font-size: 10px; padding: 3px 8px; background-color: ' + badgeColor + '; color: #fff; white-space:nowrap; font-weight:600;">HARI INI</span>'
+                                + '<div class="d-flex align-items-center gap-2"><small class="text-muted" style="font-size:11px; white-space:nowrap;">Rp ' + todayOmset.toLocaleString("id-ID") + '</small><i class="bi bi-chevron-right fs-5" style="color: var(--gold-primary);"></i></div>'
                                 + '</div></div></button></div>';
                         }).join('');
 
@@ -238,6 +256,68 @@
                         });
                     }
                     }).catch(function () {});
+=======
+                document.getElementById('totalOmset').textContent = rp.format(hasil.data.total_omset);
+                document.getElementById('jmlTransaksi').textContent = hasil.data.jumlah_transaksi;
+
+                const perCabang = hasil.data.per_cabang || [];
+                if (perCabang.length > 0) {
+                    document.getElementById('perCabangWrap').style.display = '';
+                    const list = document.getElementById('perCabangList');
+                    list.innerHTML = perCabang.map(function (c) {
+                        return '<div class="col-md-6 col-lg-4">'
+                            + '<button type="button" class="wf-box-solid p-3 d-block w-100 text-start text-decoration-none text-dark rounded-4 shadow-sm bg-white btn-cabang" data-branch-id="' + c.id + '" data-branch-nama="' + esc(c.nama) + '">'
+                            + '<div class="d-flex justify-content-between align-items-center">'
+                            + '<div><small class="text-muted fw-bold d-block mb-1" style="font-size: 12px;">' + esc(c.nama) + '</small>'
+                            + '<h4 class="fw-bold mb-0">' + rp.format(c.total_omset) + '</h4>'
+                            + '<small class="text-muted">' + c.jumlah_transaksi + ' transaksi</small></div>'
+                            + '<i class="bi bi-chevron-right fs-5" style="color: var(--gold-primary);"></i>'
+                            + '</div></button></div>';
+                    }).join('');
+
+                    // Klik kartu cabang -> tampilkan semua transaksi cabang itu
+                    list.querySelectorAll('.btn-cabang').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            const branchId = btn.getAttribute('data-branch-id');
+                            const branchNama = btn.getAttribute('data-branch-nama');
+                            document.getElementById('detailCabangNama').textContent = branchNama;
+                            document.getElementById('detailCabangWrap').style.display = '';
+                            const tbody = document.getElementById('detailTransaksiBody');
+                            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Memuat...</td></tr>';
+                            document.getElementById('detailCabangWrap').scrollIntoView({ behavior: 'smooth' });
+
+                            fetchJson('/api/omset/branch/' + branchId).then(function (res) {
+                                if (!res || !res.data) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Gagal memuat.</td></tr>'; return; }
+                                const trxs = res.data.transaksi || [];
+                                if (trxs.length === 0) {
+                                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada transaksi hari ini.</td></tr>';
+                                    return;
+                                }
+                                tbody.innerHTML = trxs.map(function (t) {
+                                    // Tampilkan nama produk + jumlah + harga satuan supaya
+                                    // tidak ada baris "Item: -" walau items kosong.
+                                    var list = t.items || [];
+                                    var items = list.length
+                                        ? list.map(function (i) {
+                                            return esc(i.nama || i.sku || 'Produk') + ' x' + (i.jumlah || 0)
+                                                + (i.harga ? ' @ ' + rp.format(i.harga) : '');
+                                        }).join('<br>')
+                                        : '-';
+                                    return '<tr>'
+                                        + '<td>#' + t.id + '</td>'
+                                        + '<td>' + esc(t.kasir || '-') + '</td>'
+                                        + '<td>' + esc(t.label_bayar || '-') + '</td>'
+                                        + '<td>' + items + '</td>'
+                                        + '<td class="text-end">' + rp.format(t.total) + '</td>'
+                                        + '</tr>';
+                                }).join('');
+                            }).catch(function () {
+                                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Gagal memuat.</td></tr>';
+                            });
+                        });
+                    });
+                }
+>>>>>>> cadaba1010525817e7deb653b328df011ebd81aa
             }).catch(function () {});
 
             document.getElementById('btnTutupDetail').addEventListener('click', function () {

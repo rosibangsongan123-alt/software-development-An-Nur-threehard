@@ -307,7 +307,6 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
             }).catch(function () {
                 // API mati: kartu tetap "-"
             });
-
             // Grafik penjualan dari GET /api/omset/chart?filter=...
             const CURRENT_FILTER = new URLSearchParams(window.location.search).get('filter') || 'minggu';
             fetch('/api/omset/chart?filter=' + encodeURIComponent(CURRENT_FILTER), {
