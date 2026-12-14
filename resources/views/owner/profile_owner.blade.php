@@ -1,12 +1,15 @@
 <?php
 // Halaman Profil Owner - Toko Sepatu An-Nur
-$pesan_sukses = "";
-
-if (isset($_POST['update_profil'])) {
-    $nama_owner = trim($_POST['nama_owner']);
-    $email = trim($_POST['email']);
-    $no_hp = trim($_POST['no_hp']);
-    $pesan_sukses = "Informasi profil owner berhasil diperbarui!";
+$data = (object) [
+    'name' => 'Owner Toko',
+    'email' => '-',
+    'branch' => (object) ['name' => 'Semua Cabang'],
+];
+if (isset($_SESSION['annur_user'])) {
+    $u = json_decode($_SESSION['annur_user']);
+    if (isset($u->name)) $data->name = $u->name;
+    if (isset($u->email)) $data->email = $u->email;
+    if (isset($u->branch) && $u->branch && isset($u->branch->name)) $data->branch->name = $u->branch->name;
 }
 ?>
 <!DOCTYPE html>
@@ -15,21 +18,24 @@ if (isset($_POST['update_profil'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil Owner - Toko Sepatu AN-NUR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}?v=<?php echo time(); ?>">
 </head>
-<body>
-    <div class="app-container">
+<body class="min-vh-100 m-0" data-login-url="{{ route('login') }}">
+    <div class="w-100 min-vh-100 d-flex flex-column bg-transparent">
         <!-- HEADER -->
-        <header class="d-flex justify-content-between align-items-center px-4 py-3 bg-white border-bottom border-dark border-2">
+        <header class="app-header d-flex justify-content-between align-items-center px-4 py-2 border-bottom sticky-top" style="background-color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);">
             <div class="d-flex align-items-center gap-3">
-                <a href="dasboard.php" class="wf-btn-light p-0 d-flex align-items-center justify-content-center text-decoration-none shadow-none" style="width: 40px; height: 40px;">
+                <a href="{{ route('owner.dashboard') }}" class="wf-btn-light p-0 d-flex align-items-center justify-content-center text-decoration-none shadow-none" style="width: 40px; height: 40px;">
                     <i class="bi bi-arrow-left fs-4"></i>
                 </a>
                 <div class="d-flex align-items-center gap-2">
-                    <div class="wf-box d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px; font-size: 8px;">
-                        [ LOGO ]
+                    <div class="d-flex align-items-center justify-content-center overflow-hidden" style="width: 38px; height: 38px;">
+                        <img src="{{ asset('aset/logo.png') }}" alt="Logo AN-NUR" class="w-100 h-100 object-fit-contain">
                     </div>
                     <div class="lh-sm">
                         <span class="text-uppercase fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">Toko Sepatu</span>
@@ -37,63 +43,138 @@ if (isset($_POST['update_profil'])) {
                     </div>
                 </div>
             </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="vr mx-1 my-auto" style="height: 24px;"></div>
+                <!-- Profil Owner: klik -> dropdown profil + logout -->
+                <div class="dropdown">
+                    <button type="button" id="profilOwnerBtn" data-bs-toggle="dropdown" aria-expanded="false" class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2" title="Profil">
+                        <span class="text-end lh-sm d-none d-sm-block">
+                            <strong class="d-block fw-bold text-dark" id="ownerNamaHeader" style="font-size: 13px;"><?php echo $data->name; ?></strong>
+                            <small class="text-muted" id="ownerRoleHeader" style="font-size: 11px;">Owner</small>
+                        </span>
+                        <span class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
+                            <i class="bi bi-person-fill fs-5"></i>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="profilOwnerBtn">
+                        <li class="px-3 py-2">
+                            <strong class="d-block text-dark" id="ownerNamaMenu" style="font-size: 13px;"><?php echo $data->name; ?></strong>
+                            <small class="text-muted d-block" id="ownerEmailMenu" style="font-size: 11px;"><?php echo $data->email; ?></small>
+                            <small class="text-muted d-block" id="ownerCabMenu" style="font-size: 11px;"><?php echo $data->branch->name; ?></small>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a href="{{ route('owner.profile') }}" class="dropdown-item"><i class="bi bi-person-circle me-2"></i>Lihat Profil</a></li>
+                        <li><button type="button" class="dropdown-item" id="btnLogoutOwner"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+                    </ul>
+                </div>
+            </div>
         </header>
 
         <!-- MAIN CONTENT -->
-        <main class="content-wrapper flex-grow-1">
+        <main class="content-wrapper flex-grow-1 p-3 p-md-4 container-fluid" style="max-width: 1400px;">
             <div class="mb-4">
-                <h3 class="fw-bold mb-0">Profile Owner</h3>
-                <small class="fw-bold"></small>
+                <h3 class="fw-bold mb-1" style="font-size: 26px; color: var(--text-dark);">Profil Owner</h3>
+                <p class="text-muted mb-0 small">Data akun dan pengaturan profil toko</p>
             </div>
-
-            <?php if (!empty($pesan_sukses)): ?>
-                <div class="alert alert-success border-dark py-2 small fw-bold mb-4" role="alert">
-                    <i class="bi bi-check-circle-fill me-1"></i> <?php echo $pesan_sukses; ?>
-                </div>
-            <?php endif; ?>
 
             <!-- Avatar / Foto Profil Section -->
-            <div class="wf-box-solid p-4 mb-4 bg-white text-center">
-                <div class="wf-box rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3 bg-light" style="width: 80px; height: 80px; font-size: 28px;">
-                    <i class="bi bi-person-fill"></i>
+            <div class="wf-box-solid p-4 mb-4 bg-white text-center shadow-sm">
+                <div class="wf-box rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3 bg-light" style="width: 100px; height: 100px; font-size: 32px;">
+                    <i class="bi bi-person-fill" style="color: var(--gold-primary);"></i>
                 </div>
-                <h5 class="fw-bold mb-1">H. samsudin </h5>
-                <span class="badge bg-black text-white" style="font-size: 11px;">Owner</span>
+                <h5 class="fw-bold mb-1" id="profilNama"><?php echo $data->name; ?></h5>
+                <span class="badge px-3 py-2 rounded-pill border" style="background-color: var(--gold-soft-bg); border-color: var(--gold-border) !important; color: var(--gold-hover); font-size: 11px;">Owner</span>
             </div>
 
-            <!-- Form Edit Profil -->
-            <form action="" method="POST" class="wf-box-solid p-4 bg-white mb-4">
-                <div class="mb-3">
-                    <label for="nama_owner" class="form-label fw-bold" style="font-size: 12px;">NAMA LENGKAP</label>
-                    <input type="text" class="form-control wf-input shadow-none" id="nama_owner" name="nama_owner" value="H. samsudin" required style="font-size: 14px;">
+            <!-- Informasi Akun -->
+            <div class="wf-box-solid p-4 mb-4 bg-white shadow-sm">
+                <h5 class="fw-bold mb-4 border-bottom pb-3 text-dark" style="border-color: var(--gold-border) !important;">
+                    <i class="bi bi-card-heading me-2" style="color: var(--gold-primary);"></i>Informasi Akun
+                </h5>
+                <div class="row g-4">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted d-block mb-1">Nama Lengkap</label>
+                        <input type="text" class="form-control wf-input shadow-none" id="inputNama" value="<?php echo $data->name; ?>" readonly style="font-size: 14px; background: #f8f9fa;">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted d-block mb-1">Email</label>
+                        <input type="email" class="form-control wf-input shadow-none" id="inputEmail" value="<?php echo $data->email; ?>" readonly style="font-size: 14px; background: #f8f9fa;">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted d-block mb-1">Role</label>
+                        <input type="text" class="form-control wf-input shadow-none" value="Owner" readonly style="font-size: 14px; background: #f8f9fa;">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted d-block mb-1">Cabang Aktif</label>
+                        <input type="text" class="form-control wf-input shadow-none" id="inputCabang" value="<?php echo $data->branch->name; ?>" readonly style="font-size: 14px; background: #f8f9fa;">
+                    </div>
                 </div>
+            </div>
 
-                <div class="mb-3">
-                    <label for="email" class="form-label fw-bold" style="font-size: 12px;">ALAMAT EMAIL</label>
-                    <input type="email" class="form-control wf-input shadow-none" id="email" name="email" value="annur.owner@store.com" required style="font-size: 14px;">
-                </div>
-
-                <div class="mb-3">
-                    <label for="no_hp" class="form-label fw-bold" style="font-size: 12px;">NOMOR TELEPON / WHATSAPP</label>
-                    <input type="text" class="form-control wf-input shadow-none" id="no_hp" name="no_hp" value="081234567890" required style="font-size: 14px;">
-                </div>
-
-                <div class="mb-3">
-                    <label for="password_baru" class="form-label fw-bold" style="font-size: 12px;">PASSWORD BARU (Opsional)</label>
-                    <input type="password" class="form-control wf-input shadow-none" id="password_baru" name="password_baru" placeholder="Kosongkan jika tidak diubah" style="font-size: 14px;">
-                </div>
-
-                <div class="d-grid gap-2 mt-4">
-                    <button type="submit" name="update_profil" class="btn wf-btn-dark py-2 fw-bold" style="font-size: 13px;">
-                        Simpan Perubahan Profil
-                    </button>
-                    <a href="dasboard.php" class="btn wf-btn-light py-2 text-decoration-none text-center fw-bold text-dark" style="font-size: 13px;">
-                        Kembali ke Dashboard
-                    </a>
-                </div>
-            </form>
+            <!-- Tombol Aksi -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ route('owner.dashboard') }}" class="btn wf-btn-light py-2 px-4 text-decoration-none fw-bold text-dark">
+                    Kembali ke Dashboard
+                </a>
+                <button type="button" class="btn btn-danger py-2 px-4 fw-bold" id="btnLogoutOwner2" onclick="document.getElementById('btnLogoutOwner').click()">
+                    Keluar
+                </button>
+            </div>
         </main>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Muat data nyata dari /api/me
+        (function () {
+            var token = localStorage.getItem('annur_token');
+            var loginUrl = document.body.dataset.loginUrl;
+            if (!token) { window.location.href = loginUrl; return; }
+
+            fetch('/api/me', {
+                headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+            }).then(function (res) {
+                if (res.status === 401) {
+                    localStorage.removeItem('annur_token');
+                    localStorage.removeItem('annur_user');
+                    window.location.href = loginUrl;
+                    return null;
+                }
+                return res.json();
+            }).then(function (hasil) {
+                if (!hasil || !hasil.success || !hasil.data) return;
+                var u = hasil.data.user;
+                ['ownerNamaHeader','ownerNamaMenu','profilNama','inputNama'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = u.name || 'Owner Toko';
+                });
+                ['ownerEmailMenu','inputEmail'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = u.email || '-';
+                });
+                ['ownerCabMenu','inputCabang'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = (u.branch && u.branch.name) ? u.branch.name : 'Semua Cabang';
+                });
+                if (u.branch && u.branch.name) {
+                    document.getElementById('ownerCabMenu').textContent = u.branch.name;
+                }
+            }).catch(function () {
+                // API mati: teks default tetap
+            });
+
+            // Tombol Keluar di dropdown
+            var btnLogoutOwner = document.getElementById('btnLogoutOwner');
+            if (btnLogoutOwner) btnLogoutOwner.addEventListener('click', function () {
+                fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } })
+                    .catch(function () {})
+                    .finally(function () {
+                        localStorage.removeItem('annur_token');
+                        localStorage.removeItem('annur_user');
+                        window.location.href = loginUrl;
+                    });
+            });
+        })();
+    </script>
 </body>
 </html>

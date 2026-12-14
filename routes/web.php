@@ -28,6 +28,7 @@ Route::redirect('/reset_sandi.php', '/reset-sandi');
 // Dashboard Owner. Nama view masih 'dasboard' mengikuti nama file dari FE,
 // dirapikan setelah FE memperbaiki penamaan file.
 Route::view('/owner/dashboard', 'owner.dasboard')->name('owner.dashboard');
+Route::view('/owner/profile', 'owner.profile_owner')->name('owner.profile');
 
 // Total Omset (Issue: halaman detail omset dari kartu dashboard).
 Route::view('/owner/total-omset', 'owner.total_omset')->name('owner.total_omset');
@@ -99,6 +100,7 @@ Route::redirect('/kelola_produk.php', '/owner/produk');
 // Nama view 'dasboardK' mengikuti nama file dari FE (typo sengaja dipertahankan
 // supaya tidak mengubah file lain); dulu 'kasir.dashboard' -> ViewNotFound.
 Route::view('/kasir/dashboard', 'kasir.dasboardK')->name('kasir.dashboard');
+Route::view('/kasir/profile', 'kasir.profilkasir')->name('kasir.profile');
 Route::view('/kasir/pembayaran', 'kasir.kasir')->name('kasir.pembayaran');
 Route::view('/kasir/transaksi', 'kasir.transaksi')->name('kasir.transaksi');
 Route::view('/kasir/barcode', 'kasir.pindai_code')->name('kasir.barcode');
@@ -113,3 +115,5 @@ Route::redirect('/kasir/halproduk.php', '/kasir/produk');
 Route::redirect('/kasir/tutup_kasir.php', '/kasir/tutup-kasir');
 Route::redirect('/kasir/dashboardK.php', '/kasir/dashboard');
 Route::redirect('/kasir/input_manual.php', '/kasir/pembayaran');
+Route::redirect('/kasir/profil_kasir.php', '/kasir/profile');
+Route::redirect('/kasir/profilkasir.php', '/kasir/profile');

@@ -23,7 +23,7 @@ class ProductResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'category' => $this->category,
-            'photo_path' => $this->photo_path,
+            'photo_path' => $this->photo_path ? '/storage/' . ltrim($this->photo_path, '/') : null,
             'is_active' => $this->is_active,
             'variants_count' => $this->whenCounted('variants'),
             'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),

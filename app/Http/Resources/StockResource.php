@@ -37,6 +37,7 @@ class StockResource extends JsonResource
             'id' => $this->id,
             'product_id' => $this->product_id,
             'product_name' => $this->product?->name,
+            'photo_path' => $this->product?->photo_path ? '/storage/' . ltrim($this->product->photo_path, '/') : null,
             'sku' => $this->sku,
             'size' => $this->size,
             'color' => $this->color,

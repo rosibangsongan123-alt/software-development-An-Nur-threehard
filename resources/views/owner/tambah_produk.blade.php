@@ -57,7 +57,7 @@
                             <i class="bi bi-cloud-arrow-up-fill display-5 mb-2" style="color: var(--gold-primary);"></i>
                             <span class="fw-bold text-dark" style="font-size: 14px;">Klik atau seret foto produk ke sini</span>
                             <small class="text-muted" style="font-size: 12px;">Format yang didukung: JPG, PNG, WEBP (Maks. 2MB)</small>
-                            <input type="file" name="foto_produk" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer;" accept="image/*">
+                            <input type="file" name="foto_produk[]" id="fotoInput" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer;" accept="image/*">
                         </div>
                     </div>
 

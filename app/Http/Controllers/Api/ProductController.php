@@ -78,6 +78,14 @@ class ProductController extends Controller
 
         $product = Product::create($request->validated());
 
+        if ($request->hasFile('foto_produk') && count($request->file('foto_produk')) > 0) {
+            $file = $request->file('foto_produk')[0];
+            $path = $file->store('', 'public');
+            $product->update([
+                'photo_path' => $path,
+            ]);
+        }
+
         return $this->success(
             message: 'Produk berhasil dibuat.',
             data: ['product' => new ProductResource($product->loadCount('variants'))],
@@ -148,6 +156,14 @@ class ProductController extends Controller
         }
 
         $product->update($request->validated());
+
+        if ($request->hasFile('foto_produk') && count($request->file('foto_produk')) > 0) {
+            $file = $request->file('foto_produk')[0];
+            $path = $file->store('', 'public');
+            $product->update([
+                'photo_path' => $path,
+            ]);
+        }
 
         return $this->success(
             message: 'Produk berhasil diperbarui.',

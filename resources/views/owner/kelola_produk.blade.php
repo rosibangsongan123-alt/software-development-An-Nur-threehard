@@ -98,7 +98,7 @@
     <div class="modal fade" id="modalProduk" tabindex="-1" aria-labelledby="modalProdukLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 border-0 shadow">
-                <form id="formProduk" novalidate>
+                <form id="formProduk" novalidate enctype="multipart/form-data">
                     <div class="modal-header border-bottom" style="border-color: var(--gold-border) !important;">
                         <h5 class="modal-title fw-bold" id="modalProdukLabel" style="font-size: 17px;">Tambah Produk</h5>
                         <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -106,6 +106,17 @@
                     <div class="modal-body">
                         <div id="alertProduk" class="alert alert-danger py-2 px-3 mb-3 d-none" style="font-size: 13px;" role="alert"></div>
                         <input type="hidden" id="produkId">
+
+                        <div class="mb-3">
+                            <label for="fotoInputProduk" class="form-label fw-bold text-uppercase" style="font-size: 11px;">Foto Produk <span class="text-muted">(opsional)</span></label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <div class="border rounded-3 p-2 bg-light" style="width: 110px; height: 90px; display: flex; align-items: center; justify-content: center;" id="fotoPreviewProduk">
+                                    <span class="text-muted small">Tanpa</span>
+                                </div>
+                                <input type="file" id="fotoInputProduk" class="form-control" accept="image/*" style="font-size: 13px;">
+                            </div>
+                            <small class="text-muted" style="font-size: 11px;">Pilih gambar baru untuk produk ini.</small>
+                        </div>
 
                         <div class="mb-3">
                             <label for="namaProduk" class="form-label fw-bold text-uppercase" style="font-size: 11px;">Nama Produk</label>
@@ -326,7 +337,9 @@
                 'Authorization': 'Bearer ' + token,
             }, opsi.headers || {});
 
-            if (opsi.body && typeof opsi.body !== 'string') {
+            if (opsi.body instanceof FormData) {
+                // Biarkan browser set Content-Type multipart + boundary sendiri.
+            } else if (opsi.body && typeof opsi.body !== 'string') {
                 opsi.headers['Content-Type'] = 'application/json';
                 opsi.body = JSON.stringify(opsi.body);
             }
@@ -442,9 +455,13 @@
 
             return '<div class="wf-box-solid p-4 mb-3 bg-white shadow-sm rounded-4' + (aktif ? '' : ' opacity-50') + '">'
                 + '<div class="d-flex justify-content-between align-items-start mb-2 gap-2">'
-                    + '<div>'
-                        + '<strong class="d-block text-dark fw-bold" style="font-size: 16px;">' + escapeHtml(produk.name) + '</strong>'
-                        + '<small class="text-muted" style="font-size: 13px;">' + escapeHtml(produk.description || '-') + '</small>'
+                    + '<div class="d-flex align-items-start gap-3 flex-grow-1">'
+                        + '<div class="wf-box rounded-3 d-flex align-items-center justify-content-center text-muted bg-light border flex-shrink-0" style="width: 110px; height: 90px; font-size: 11px; cursor: pointer; overflow: hidden;" data-aksi="edit-produk" data-produk="' + produk.id + '" title="Klik untuk edit gambar produk">'
+                        + '<img src="' + escapeHtml(produk.photo_path || '') + '" alt="Foto produk" style="max-width:100%; max-height:100%; object-fit:contain;"></div>'
+                        + '<div>'
+                            + '<strong class="d-block text-dark fw-bold" style="font-size: 16px;">' + escapeHtml(produk.name) + '</strong>'
+                            + '<small class="text-muted" style="font-size: 13px;">' + escapeHtml(produk.description || '-') + '</small>'
+                        + '</div>'
                     + '</div>'
                     + '<div class="d-flex flex-column align-items-end gap-1">'
                         + badgeProduk
@@ -464,12 +481,16 @@
         }
 
         // ---------- Muat data ----------
+        let currentLoading = false;
         async function muatProduk() {
+            // Pastikan elemen tersedia; jika tidak, tampilkan kosong dan return.
+            if (!daftarProdukEl || currentLoading) { return; }
+            currentLoading = true;
             daftarProdukEl.innerHTML = '<div class="wf-box-solid p-4 bg-white shadow-sm rounded-4 text-center text-muted"><span class="spinner-border spinner-border-sm me-2"></span> Memuat data produk...</div>';
 
             const params = new URLSearchParams({ per_page: '100', with_variants: '1' });
-            if (cekNonaktif.checked) { params.set('with_inactive', '1'); }
-            const kata = inputCari.value.trim();
+            if (cekNonaktif && cekNonaktif.checked) { params.set('with_inactive', '1'); }
+            const kata = inputCari && inputCari.value ? inputCari.value.trim() : '';
             if (kata) { params.set('search', kata); }
 
             try {
@@ -478,11 +499,15 @@
 
                 if (!daftarProduk.length) {
                     daftarProdukEl.innerHTML = '<div class="wf-box-solid p-4 bg-white shadow-sm rounded-4 text-center text-muted">Belum ada produk.<br><button type="button" class="btn wf-btn-dark mt-2 px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-1" style="font-size: 13px;" onclick="bukaModalProduk(null)"><i class="bi bi-plus-lg"></i> Tambah Produk</button></div>';
+                    currentLoading = false;
                     return;
                 }
 
                 daftarProdukEl.innerHTML = daftarProduk.map(renderProduk).join('');
+                currentLoading = false;
             } catch (error) {
+                currentLoading = false;
+                // Pastikan loading spinner tidak terus terang jika error terjadi.
                 daftarProdukEl.innerHTML = '<div class="wf-box-solid p-4 bg-white shadow-sm rounded-4 text-center text-danger">' + escapeHtml(error.message) + '</div>';
             }
         }
@@ -518,16 +543,43 @@
                 document.querySelector('#kategoriProduk').value = produk.category || '';
                 document.querySelector('#deskripsiProduk').value = produk.description || '';
                 document.querySelector('#aktifProduk').checked = !(produk.is_active === false);
+                var fotoId = document.querySelector('#fotoInputProduk');
+                fotoId.addEventListener('change', function () {
+                    var f = fotoId.files[0];
+                    if (f) {
+                        var url = URL.createObjectURL(f);
+                        var prev = document.querySelector('#fotoPreviewProduk');
+                        prev.innerHTML = '<img src="' + url + '" alt="Foto baru" style="max-width: 100%; max-height: 100%; object-fit: contain;">';
+                    }
+                });
+                var oldFoto = produk.photo_path;
+                if (!oldFoto) {
+                    document.querySelector('#fotoPreviewProduk').innerHTML = '<span class="text-muted small">Tanpa</span>';
+                } else if (oldFoto) {
+                    var namaFile = oldFoto.split('/').pop();
+                    document.querySelector('#fotoPreviewProduk').innerHTML = '<img src="' + oldFoto + '" alt="Foto" style="max-width: 100%; max-height: 100%; object-fit: contain;">';
+                }
             } else {
                 document.querySelector('#modalProdukLabel').textContent = 'Tambah Produk';
                 document.querySelector('#produkId').value = '';
                 document.querySelector('#aktifProduk').checked = true;
+                var fotoInput2 = document.querySelector('#fotoInputProduk');
+                fotoInput2.addEventListener('change', function () {
+                    var f = fotoInput2.files[0];
+                    if (f) {
+                        var url = URL.createObjectURL(f);
+                        var prev = document.querySelector('#fotoPreviewProduk');
+                        prev.innerHTML = '<img src="' + url + '" alt="Foto baru" style="max-width: 100%; max-height: 100%; object-fit: contain;">';
+                    }
+                });
             }
 
             modalProduk.show();
         }
 
-        document.querySelector('#btnTambahProduk').addEventListener('click', function () { bukaModalProduk(null); });
+        document.querySelector('#btnTambahProduk').addEventListener('click', function () {
+            window.location.href = '{{ route('owner.tambah_produk') }}';
+        });
 
         formProduk.addEventListener('submit', async function (event) {
             event.preventDefault();
@@ -548,19 +600,25 @@
             btn.textContent = 'Menyimpan...';
 
             // PUT = ganti penuh (name wajib), sesuai ProductRequest backend.
-            const body = {
-                name: nama,
-                category: document.querySelector('#kategoriProduk').value.trim() || null,
-                description: document.querySelector('#deskripsiProduk').value.trim() || null,
-                is_active: document.querySelector('#aktifProduk').checked,
-            };
+            // Pakai FormData biar file foto benar-benar terkirim (JSON tidak bisa kirim file).
+            const fd = new FormData();
+            fd.append('name', nama);
+            fd.append('category', document.querySelector('#kategoriProduk').value.trim() || '');
+            fd.append('description', document.querySelector('#deskripsiProduk').value.trim() || '');
+            fd.append('is_active', document.querySelector('#aktifProduk').checked ? '1' : '0');
+            const fotoEl = document.querySelector('#fotoInputProduk');
+            if (fotoEl && fotoEl.files && fotoEl.files.length) {
+                fd.append('foto_produk[]', fotoEl.files[0]);
+            }
+            if (id) { fd.append('_method', 'PUT'); }
+
 
             try {
                 if (id) {
-                    await api('/products/' + id, { method: 'PUT', body: body });
+                    await api('/products/' + id, { method: 'POST', headers: { 'X-HTTP-Method-Override': 'PUT' }, body: fd });
                     tampilPesan('Produk berhasil diperbarui.');
                 } else {
-                    await api('/products', { method: 'POST', body: body });
+                    await api('/products', { method: 'POST', body: fd });
                     tampilPesan('Produk berhasil ditambahkan.');
                 }
                 modalProduk.hide();
