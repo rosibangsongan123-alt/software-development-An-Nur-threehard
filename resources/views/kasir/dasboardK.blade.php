@@ -48,9 +48,28 @@
                     <span id="badgeStokMenipis" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 9px;">0</span>
                 </button>
                 <div class="vr mx-1 my-auto" style="height: 24px;"></div>
-                <button class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </button>
+                                <!-- Profil Kasir: klik -> dropdown profil + logout -->
+                                <div class="dropdown">
+                                    <button type="button" id="profilKasirBtn" data-bs-toggle="dropdown" aria-expanded="false" class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2" title="Profil">
+                                        <span class="text-end lh-sm d-none d-sm-block">
+                                            <strong class="d-block fw-bold text-dark" id="kasirNamaHeader" style="font-size: 13px;">Petugas Kasir</strong>
+                                            <small class="text-muted" id="kasirCabangHeader" style="font-size: 11px;">Kediri (Pusat)</small>
+                                        </span>
+                                        <span class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
+                                            <i class="bi bi-person-fill fs-5"></i>
+                                        </span>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="profilKasirBtn">
+                                        <li class="px-3 py-2">
+                                            <strong class="d-block text-dark" id="kasirNamaMenu" style="font-size: 13px;">Petugas Kasir</strong>
+                                            <small class="text-muted d-block" id="kasirEmailMenu" style="font-size: 11px;">-</small>
+                                            <small class="text-muted d-block" id="kasirCabMenu" style="font-size: 11px;">Kediri (Pusat)</small>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a href="{{ route('kasir.profile') }}" class="dropdown-item"><i class="bi bi-person-circle me-2"></i>Lihat Profil</a></li>
+                                        <li><button type="button" class="dropdown-item" id="btnLogoutKasir"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+                                    </ul>
+                                </div>
             </div>
         </header>
 
@@ -78,13 +97,13 @@
                             </div>
                         </div>
                         <div>
-                            <h3 class="fw-bold mb-1" style="font-size: 28px; color: var(--text-dark);">Rp 1.850.000</h3>
-                            <span class="text-success small fw-semibold"><i class="bi bi-arrow-up-right"></i> +12% dari kemarin</span>
+                            <h3 class="fw-bold mb-1" style="font-size: 28px; color: var(--text-dark);" id="kpiOmset">Rp 0</h3>
+                            <span class="text-success small fw-semibold" id="kpiOmsetTrend"><i class="bi bi-arrow-up-right"></i> &ndash;</span>
                         </div>
                     </div>
                 </div>
                 <div class="col-12 col-md-6">
-                    <div class="wf-box-solid p-4 h-100 d-flex flex-column justify-content-between bg-white shadow-sm">
+                    <div class="wf-box-solid p-4 h-100 d-flex flex-column justify-content-between bg-white shadow-sm cursor-pointer" id="cardTotalTransaksi" title="Klik untuk lihat daftar transaksi">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <span class="text-muted fw-semibold" style="font-size: 13px;">Total Transaksi</span>
                             <div class="p-2 rounded-circle" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border);">
@@ -92,8 +111,8 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-baseline gap-3">
-                            <h3 class="fw-bold mb-0" style="font-size: 28px; color: var(--text-dark);">14</h3>
-                            <span class="badge rounded-pill px-3 py-1 text-dark" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border); font-size: 12px;">+2 Baru</span>
+                            <h3 class="fw-bold mb-0" style="font-size: 28px; color: var(--text-dark);" id="kpiJumlahTransaksi">0</h3>
+                            <span class="badge rounded-pill px-3 py-1 text-dark" style="background-color: var(--gold-soft-bg); border: 1px solid var(--gold-border); font-size: 12px;" id="kpiTransaksiBaru">+0 Baru</span>
                         </div>
                     </div>
                 </div>
@@ -102,7 +121,7 @@
             <!-- Menu Tombol Aksi Utama (4 Kolom) -->
             <div class="row g-3 mb-4">
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('kasir.transaksi') }}" class="action-card wf-btn-dark p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
+                    <a href="#" id="btnLaporanPenjualan" class="action-card wf-btn-dark p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center text-decoration-none h-100 shadow-sm" style="min-height: 130px;">
                         <i class="bi bi-pie-chart-fill fs-1 mb-2 text-white"></i>
                         <span class="fw-bold text-white" style="font-size: 14px;">Laporan Penjualan</span>
                     </a>
@@ -131,8 +150,9 @@
             <div class="wf-box-solid p-4 mb-3 bg-white shadow-sm">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
-                        <span class="fw-bold d-block" style="font-size: 16px;">Grafik Penjualan</span>
-                        <small class="text-muted">7 Hari Terakhir</small>
+                        <span class="wf-chart-title d-block">Grafik Penjualan</span>
+                        <small class="wf-chart-sub">7 Hari Terakhir</small>
+                        <span class="wf-chart-total mt-2" id="chartTotalKasir"></span>
                     </div>
                     <span class="badge rounded-pill bg-light text-dark border" style="font-size: 12px; border-color: var(--gold-border) !important;">Minggu Ini</span>
                 </div>
@@ -201,6 +221,29 @@
         </div>
     </div>
 
+    <!-- Modal daftar transaksi hari ini -->
+    <div class="modal fade" id="modalTransaksi" tabindex="-1" aria-labelledby="modalTransaksiLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalTransaksiLabel">Daftar Transaksi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead><tr><th>Tanggal</th><th>Kasir</th><th>Item</th><th class="text-end">Total</th></tr></thead>
+                            <tbody id="modalTransaksiBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -214,7 +257,17 @@
             var me = await (await fetch('/api/me', { headers: headers })).json();
             if (me.success) {
                 var u = me.data.user;
-                document.getElementById('kasirNama').textContent = u.name || 'Petugas Kasir';
+                                var hName = document.getElementById('kasirNamaHeader');
+                                var hCab  = document.getElementById('kasirCabangHeader');
+                                if (hName) hName.textContent = u.name || 'Petugas Kasir';
+                                if (hCab && u.branch && u.branch.name) hCab.textContent = u.branch.name;
+                var mNamaK = document.getElementById('kasirNamaMenu');
+                var mEmailK = document.getElementById('kasirEmailMenu');
+                var mCabK = document.getElementById('kasirCabMenu');
+                if (mNamaK) mNamaK.textContent = u.name || 'Petugas Kasir';
+                if (mEmailK) mEmailK.textContent = u.email || '-';
+                if (mCabK && u.branch && u.branch.name) mCabK.textContent = u.branch.name;
+                                document.getElementById('kasirNama').textContent = u.name || 'Petugas Kasir';
                 if (u.branch && u.branch.name) {
                     document.getElementById('kasirCabang').textContent = u.branch.name;
                 }
@@ -233,6 +286,105 @@
             }
         } catch (e) { /* diabaikan */ }
     })();
+
+    // KPI Hari Ini: ambil omset harian kasir dari /api/omset (+ trend vs kemarin)
+    function hariIniLocal(offsetHari) {
+        var d = new Date();
+        d.setDate(d.getDate() + (offsetHari || 0));
+        var m = ('0' + (d.getMonth() + 1)).slice(-2);
+        var h = ('0' + d.getDate()).slice(-2);
+        return d.getFullYear() + '-' + m + '-' + h;
+    }
+    function escGlobal(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    (async function () {
+        var TOKEN = localStorage.getItem('annur_token') || '';
+        if (!TOKEN) return;
+        var headers = { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' };
+        try {
+            var today = hariIniLocal(0);
+            var yesterday = hariIniLocal(-1);
+            var resToday = await fetch('/api/omset?date=' + today, { headers: headers });
+            var resYest = await fetch('/api/omset?date=' + yesterday, { headers: headers });
+            var dataToday = resToday.ok ? await resToday.json() : null;
+            var dataYest = resYest.ok ? await resYest.json() : null;
+            if (dataToday && dataToday.success) {
+                var d = dataToday.data;
+                var fmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+                document.getElementById('kpiOmset').textContent = fmt.format(d.total_omset || 0);
+                document.getElementById('kpiJumlahTransaksi').textContent = d.jumlah_transaksi || 0;
+                var baruEl = document.getElementById('kpiTransaksiBaru');
+                if (baruEl) baruEl.textContent = '+' + (d.jumlah_transaksi || 0) + ' Baru';
+                // Trend vs kemarin
+                var trendEl = document.getElementById('kpiOmsetTrend');
+                if (trendEl && dataYest && dataYest.success) {
+                    var yTotal = dataYest.data.total_omset || 0;
+                    if (yTotal > 0) {
+                        var pct = Math.round(((d.total_omset - yTotal) / yTotal) * 100);
+                        if (pct >= 0) {
+                            trendEl.innerHTML = '<i class="bi bi-arrow-up-right"></i> +' + pct + '% dari kemarin';
+                        } else {
+                            trendEl.className = 'text-danger small fw-semibold';
+                            trendEl.innerHTML = '<i class="bi bi-arrow-down-right"></i> ' + pct + '% dari kemarin';
+                        }
+                    } else {
+                        trendEl.textContent = 'Belum ada data kemarin';
+                    }
+                }
+                // branch_id untuk modal: dari /api/me (per_cabang kosong untuk kasir)
+                var meRes = await fetch('/api/me', { headers: headers });
+                if (meRes.ok) {
+                    var me = await meRes.json();
+                    if (me.success && me.data.user) {
+                        window.kasirBranchId = me.data.user.branch_id || (me.data.user.branch ? me.data.user.branch.id : null);
+                    }
+                }
+            }
+        } catch (e) { /* diabaikan */ }
+    })();
+
+    // Modal daftar transaksi hari ini (Laporan Penjualan = transaksi kasir ini saja, tanpa detail pembayaran)
+    function openTransaksiModal() {
+        var TOKEN = localStorage.getItem('annur_token') || '';
+        if (!TOKEN) return;
+        var branchId = window.kasirBranchId;
+        function muat(bid) {
+            var today = hariIniLocal(0);
+            var url = '/api/omset/branch/' + bid + '?date=' + today;
+            fetch(url, { headers: { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' } })
+                .then(function (res) { return res.json(); })
+                .then(function (hasil) {
+                    if (!hasil.success) { alert('Gagal ambil transaksi'); return; }
+                    var transaksi = hasil.data.transaksi || [];
+                    var html = transaksi.length ? transaksi.map(function (t) {
+                        var rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+                        var itemStr = (t.items || []).map(function (it) { return escGlobal((it.jumlah || 0) + 'x ' + (it.nama || it.sku || 'Produk')); }).join(', ');
+                        return '<tr><td>' + escGlobal(t.tanggal || '-') + '</td><td>' + escGlobal(t.kasir || '-') + '</td><td>' + (itemStr || '-') + '</td><td class="text-end fw-bold">' + rp.format(t.total || 0) + '</td></tr>';
+                    }).join('') : '<tr><td colspan="4" class="text-center text-muted">Belum ada transaksi hari ini</td></tr>';
+                    document.getElementById('modalTransaksiBody').innerHTML = html;
+                    var modal = new bootstrap.Modal(document.getElementById('modalTransaksi'));
+                    modal.show();
+                });
+        }
+        if (branchId) { muat(branchId); return; }
+        // Belum ketahuan branch_id: tanya /api/me dulu
+        fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/json' } })
+            .then(function (res) { return res.json(); })
+            .then(function (me) {
+                if (!me.success || !me.data.user) { alert('Sesi tidak ditemukan, login ulang.'); return; }
+                var bid = me.data.user.branch_id || (me.data.user.branch ? me.data.user.branch.id : null);
+                if (!bid) { alert('Branch tidak ditemukan'); return; }
+                window.kasirBranchId = bid;
+                muat(bid);
+            });
+    }
+
+    // Click handler Total Transaksi card + tombol Laporan Penjualan
+    document.addEventListener('DOMContentLoaded', function () {
+        var card = document.getElementById('cardTotalTransaksi');
+        if (card) card.addEventListener('click', openTransaksiModal);
+        var btnLap = document.getElementById('btnLaporanPenjualan');
+        if (btnLap) btnLap.addEventListener('click', function (e) { e.preventDefault(); openTransaksiModal(); });
+    });
 
     // Grafik penjualan Kasir: minggu ini dari GET /api/omset/chart?filter=minggu
     // (server hanya mengirim transaksi milik kasir yang login).
@@ -307,9 +459,13 @@
                 yAxisEl.innerHTML = yHtml;
             }
 
+            var sumKasir = series.reduce(function (a, b) { return a + (Number(b.total) || 0); }, 0);
+            var totKasir = document.getElementById('chartTotalKasir');
+            if (totKasir) totKasir.textContent = 'Total minggu ini: ' + rpFull.format(sumKasir);
+
             container.innerHTML = series.map(function (b) {
                 var h = Math.max(4, Math.round(((b.total || 0) / top) * 100));
-                return '<div class="chart-bar-wrapper" title="' + esc(b.label) + ': ' + rpFull.format(b.total || 0) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)">'
+                return '<div class="chart-bar-wrapper' + ((b.total||0) > 0 ? '' : ' kosong') + '" title="' + esc(b.label) + ': ' + rpFull.format(b.total || 0) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)">'
                     + '<small class="chart-val" style="bottom: ' + h + '%;">' + esc((b.total || 0) > 0 ? shortRp(b.total) : '0') + '</small>'
                     + '<div class="chart-bar" style="height: ' + h + '%;"></div>'
                     + '</div>';
@@ -320,6 +476,23 @@
                 xEl.innerHTML = series.map(function (b) { return '<small>' + esc(b.label) + '</small>'; }).join('');
             }
         }).catch(function () { /* API mati: grafik kosong */ });
+
+    // Logout handler for dropdown
+    (function () {
+        var t = localStorage.getItem('annur_token');
+        if (!t) return;
+        var btn = document.getElementById('btnLogoutKasir');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/json' } })
+                .catch(function () {})
+                .finally(function () {
+                    localStorage.removeItem('annur_token');
+                    localStorage.removeItem('annur_user');
+                    window.location.href = '/login';
+                });
+        });
+    })();
     })();
     </script>
 </body>

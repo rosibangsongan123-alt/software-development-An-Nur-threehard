@@ -144,7 +144,15 @@ class OmsetController extends Controller
         }
 
         $buckets = [];
-        if ($filter === 'minggu') {
+        if ($filter === 'hari') {
+            // 24 jam hari ini (00..23) — label jam tanpa zona shift agar stable
+            $dateStr = $ref->toDateString();
+            for ($h = 0; $h < 24; $h++) {
+                $startH = Carbon::parse($dateStr . ' ' . str_pad($h, 2, '0', STR_PAD_LEFT) . ':00:00');
+                $endH = $startH->copy()->addHour();
+                $buckets[] = ['label' => str_pad($h, 2, '0', STR_PAD_LEFT) . ':00', 'start' => $startH, 'end' => $endH];
+            }
+        } elseif ($filter === 'minggu') {
             // Senin–Minggu minggu ini (Asia/Jakarta via app timezone)
             $start = $ref->copy()->startOfWeek(Carbon::MONDAY);
             $labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -158,18 +166,12 @@ class OmsetController extends Controller
                 $e = $s->copy()->addDays(6)->min($ref->copy()->endOfMonth());
                 $buckets[] = ['label' => 'Minggu '.($w + 1), 'start' => $s, 'end' => $e];
             }
-        } elseif ($filter === 'tahun') {
+        } else { // tahun
             $buckets = [];
-            foreach ([1,3,5,7,9,11] as $m) {
-                $labelsMap = [1=>'Jan',3=>'Mar',5=>'Mei',7=>'Jul',9=>'Sep',11=>'Nov'];
+            foreach ([1,2,3,4,5,6,7,8,9,10,11,12] as $m) {
+                $labelsMap = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'Mei',6=>'Jun',7=>'Jul',8=>'Agu',9=>'Sep',10=>'Okt',11=>'Nov',12=>'Des'];
                 $monthYear = $ref->copy()->month($m);
                 $buckets[] = ['label' => $labelsMap[$m], 'start' => $monthYear->copy()->startOfMonth(), 'end' => $monthYear->copy()->endOfMonth()];
-            }
-        } else { // hari: 7 hari terakhir
-            $labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-            for ($i = 6; $i >= 0; $i--) {
-                $d = $ref->copy()->subDays($i);
-                $buckets[] = ['label' => $labels[(int) $d->format('N') - 1], 'start' => $d, 'end' => $d];
             }
         }
 

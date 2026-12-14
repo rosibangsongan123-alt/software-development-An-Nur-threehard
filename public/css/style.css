@@ -335,7 +335,7 @@ body {
    CHART DYNAMIC RENDERING (Owner + Kasir dashboard)
    ================================================================= */
 .chart-box {
-    height: 220px;
+    height: 240px;
     display: flex;
     align-items: stretch;
     position: relative;
@@ -444,10 +444,10 @@ body {
     bottom: 0;
     left: 50%;
     transform: translateX(-50%);
-    width: 28px;
+    width: 40px;
     min-height: 4px;
     background: linear-gradient(180deg, #D4AF37 0%, #B8962E 100%);
-    border-radius: 3px 3px 0 0;
+    border-radius: 6px 6px 0 0;
     transition: height 0.3s ease;
     cursor: default;
 }
@@ -503,3 +503,42 @@ body {
 
 
 
+
+/* Chart aesthetic polish */
+.chart-box { padding: 20px 16px 16px; }
+.chart-bar { border-radius: 8px 8px 4px 4px; box-shadow: 0 2px 8px rgba(212,175,55,.25); }
+.chart-bar-wrapper { transition: transform .2s ease; }
+.chart-bar-wrapper:hover { transform: scale(1.03); }
+.chart-val {
+    background: rgba(255,255,255,.92);
+    border: 1px solid var(--gold-border);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 11px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.06);
+}
+.chart-xlabels small { font-weight: 700; font-size: 11px; color: #5f551d; }
+.chart-yaxis span { font-weight: 700; }
+
+.wf-chart-title { font-size: 18px; font-weight: 800; color: var(--text-dark); letter-spacing: -0.2px; }
+.wf-chart-sub { font-size: 13px; color: var(--text-muted); }
+.wf-chart-total { display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft-bg); border: 1px solid var(--gold-border); color: var(--gold-hover); font-weight: 800; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
+
+/* Bar nol: sembunyikan label nilai agar tidak menceng */
+.chart-bar-wrapper.kosong .chart-val { display: none; }
+.wf-chart-title, .wf-chart-sub, .wf-chart-total { margin-top: 2px; }
+
+.wf-chart-sub { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+
+/* Chart lurus: bar, gridline, sumbu Y, label X pakai kotak + kolom yang sama */
+.chart-yaxis { top: 20px; bottom: 34px; }
+.chart-bars-inner { justify-content: flex-start; padding: 0; }
+.chart-bar-wrapper { flex: 1 1 0; min-width: 0; max-width: none; transition: none; }
+.chart-bar-wrapper:hover { transform: none; }
+.chart-bars-inner .chart-bar { width: min(40px, 65%); }
+.chart-bars-inner.rapat .chart-bar-wrapper { flex: 1 1 0; min-width: 0; max-width: none; }
+.chart-bars-inner.rapat .chart-bar { width: min(10px, 65%); }
+.chart-xlabels { justify-content: flex-start; padding: 0; }
+.chart-xlabels small { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+.chart-xlabels.rapat small { flex: 1 1 0; }
+.chart-val { white-space: nowrap; }

@@ -48,10 +48,28 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                     <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
                 </a>
                 <div class="vr mx-1 my-auto" style="height: 24px;"></div>
-                <!-- Tombol Profil -->
-                <button class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </button>
+                                <!-- Profil Owner: klik -> dropdown profil + logout -->
+                                <div class="dropdown">
+                                    <button type="button" id="profilOwnerBtn" data-bs-toggle="dropdown" aria-expanded="false" class="btn p-0 border-0 bg-transparent d-flex align-items-center gap-2" title="Profil">
+                                        <span class="text-end lh-sm d-none d-sm-block">
+                                            <strong class="d-block fw-bold text-dark" id="ownerNamaHeader" style="font-size: 13px;">Owner Toko</strong>
+                                            <small class="text-muted" id="ownerRoleHeader" style="font-size: 11px;">Owner</small>
+                                        </span>
+                                        <span class="wf-btn-dark p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
+                                            <i class="bi bi-person-fill fs-5"></i>
+                                        </span>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="profilOwnerBtn">
+                                        <li class="px-3 py-2">
+                                            <strong class="d-block text-dark" id="ownerNamaMenu" style="font-size: 13px;">Owner Toko</strong>
+                                            <small class="text-muted d-block" id="ownerEmailMenu" style="font-size: 11px;">-</small>
+                                            <small class="text-muted d-block" id="ownerCabMenu" style="font-size: 11px;">-</small>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a href="{{ route('owner.profile') }}" class="dropdown-item"><i class="bi bi-person-circle me-2"></i>Lihat Profil</a></li>
+                                        <li><button type="button" class="dropdown-item" id="btnLogoutOwner"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+                                    </ul>
+                                </div>
             </div>
         </header>
 
@@ -163,9 +181,9 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
             <div class="wf-box-solid p-4 mb-3 bg-white shadow-sm">
                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-3 gap-2">
                     <div>
-                        <span class="fw-bold d-block" style="font-size: 16px;">Grafik Penjualan</span>
-                        <small class="text-muted">Analisis Performa Toko</small>
-                        <small class="d-block fw-bold" style="font-size: 12px; color: var(--gold-hover);" id="chartTotal"></small>
+                        <span class="wf-chart-title d-block">Grafik Penjualan</span>
+                        <small class="wf-chart-sub">Analisis Performa Toko</small>
+                        <span class="wf-chart-total mt-2" id="chartTotal"></span>
                     </div>
                     <div class="btn-group wf-box p-1 bg-white border" role="group" style="font-size: 12px; border-color: var(--gold-border) !important; border-radius: 10px;">
                         <a href="?filter=hari" class="btn btn-sm border-0 fw-bold px-3 <?php echo ($filter == 'hari') ? 'wf-btn-dark' : 'text-dark'; ?>">Hari</a>
@@ -229,8 +247,8 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                         <i class="bi bi-person-fill fs-6"></i>
                     </div>
                     <div class="lh-sm">
-                        <strong class="d-block fw-bold text-dark" style="font-size: 13px;">Owner Toko</strong>
-                        <small class="text-muted" style="font-size: 11px;">Pusat Kediri</small>
+                        <strong class="d-block fw-bold text-dark" id="ownerNamaSidebar" style="font-size: 13px;">Owner Toko</strong>
+                        <small class="text-muted" id="ownerCabSidebar" style="font-size: 11px;">Pusat Kediri</small>
                     </div>
                 </div>
             </div>
@@ -254,10 +272,48 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
             });
 
             const token = localStorage.getItem('annur_token');
-            if (!token) {
-                window.location.href = LOGIN_URL;
-                return;
-            }
+                        if (!token) {
+                            window.location.href = LOGIN_URL;
+                            return;
+                        }
+
+                        // Profil owner dari /api/me (nama, role, branch)
+                        fetch('/api/me', {
+                            headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
+                        }).then(function (res) {
+                            if (res.status === 401) { return null; }
+                            return res.json();
+                        }).then(function (hasil) {
+                            if (!hasil || !hasil.success || !hasil.data) return;
+                            const u = hasil.data.user;
+                            document.getElementById('ownerNamaHeader').textContent = u.name || 'Owner Toko';
+                            document.getElementById('ownerRoleHeader').textContent = (u.role || 'owner').trim().toLowerCase().replace(' ', '');
+                            const elNamaSidebarEl = document.getElementById('ownerNamaSidebar');
+                            if (elNamaSidebarEl) elNamaSidebarEl.textContent = u.name || 'Owner Toko';
+                const mNama = document.getElementById('ownerNamaMenu');
+                const mEmail = document.getElementById('ownerEmailMenu');
+                const mCab = document.getElementById('ownerCabMenu');
+                if (mNama) mNama.textContent = u.name || 'Owner Toko';
+                if (mEmail) mEmail.textContent = u.email || '-';
+                if (mCab) mCab.textContent = (u.branch && u.branch.name) ? u.branch.name : 'Semua Cabang';
+                            if (u.branch && u.branch.name) {
+                                const elCabSidebar = document.getElementById('ownerCabSidebar');
+                                if (elCabSidebar) elCabSidebar.textContent = u.branch.name;
+                            }
+                        }).catch(function () {
+                            // API mati / jaringan bermasalah: teks default tetap "Owner Toko"
+                        });
+
+            const btnLogoutOwner = document.getElementById('btnLogoutOwner');
+            if (btnLogoutOwner) btnLogoutOwner.addEventListener('click', function () {
+                fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } })
+                    .catch(function () {})
+                    .finally(function () {
+                        localStorage.removeItem('annur_token');
+                        localStorage.removeItem('annur_user');
+                        window.location.href = LOGIN_URL;
+                    });
+            });
 
             fetch('/api/stocks?per_page=1', {
                 headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
@@ -398,7 +454,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                 container.innerHTML = series.map(function (b) {
                     const h = Math.max(4, Math.round((b.total / top) * 100));
                     // Label nilai duduk tepat di ujung atas bar (bottom = tinggi bar).
-                    return '<div class="chart-bar-wrapper" title="' + esc(b.label) + ': ' + rpFull.format(b.total) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)"> '
+                    return '<div class="chart-bar-wrapper' + (b.total > 0 ? '' : ' kosong') + '" title="' + esc(b.label) + ': ' + rpFull.format(b.total) + ' (' + (+b.jumlah_transaksi || 0) + ' transaksi)"> '
                         + '<small class="chart-val" style="bottom: ' + h + '%;">' + esc(b.total > 0 ? shortRp(b.total) : (banyakBar ? '' : '0')) + '</small>'
                         + '<div class="chart-bar" style="height: ' + h + '%;"></div>'
                         + '</div>';
