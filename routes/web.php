@@ -103,6 +103,7 @@ Route::view('/kasir/dashboard', 'kasir.dasboardK')->name('kasir.dashboard');
 Route::view('/kasir/profile', 'kasir.profilkasir')->name('kasir.profile');
 Route::view('/kasir/pembayaran', 'kasir.kasir')->name('kasir.pembayaran');
 Route::view('/kasir/transaksi', 'kasir.transaksi')->name('kasir.transaksi');
+Route::view('/owner/barcode', 'owner.kelola_barcode')->name('owner.barcode');
 Route::view('/kasir/barcode', 'kasir.pindai_code')->name('kasir.barcode');
 Route::view('/kasir/produk', 'kasir.halproduk')->name('kasir.produk');
 Route::view('/kasir/tutup-kasir', 'kasir.tutup_kasir')->name('kasir.tutup_kasir');
@@ -117,3 +118,5 @@ Route::redirect('/kasir/dashboardK.php', '/kasir/dashboard');
 Route::redirect('/kasir/input_manual.php', '/kasir/pembayaran');
 Route::redirect('/kasir/profil_kasir.php', '/kasir/profile');
 Route::redirect('/kasir/profilkasir.php', '/kasir/profile');
+
+Route::redirect('/owner/kelola_barcode.php', '/owner/barcode');

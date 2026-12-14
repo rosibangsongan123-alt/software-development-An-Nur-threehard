@@ -160,7 +160,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                     </a>
                 </div>
                 <div class="col-6 col-md-4 col-lg">
-                    <a href="{{ route('owner.produk') }}" class="wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center shadow-sm h-100 text-decoration-none text-dark bg-white" style="min-height: 130px;">
+                    <a href="{{ route('owner.barcode') }}" class="wf-box-solid p-3 p-lg-4 rounded-4 d-flex flex-column justify-content-center align-items-center text-center shadow-sm h-100 text-decoration-none text-dark bg-white" style="min-height: 130px;">
                         <i class="bi bi-upc-scan fs-1 mb-2" style="color: var(--gold-primary);"></i>
                         <span class="fw-bold" style="font-size: 14px;">Kelola Barcode</span>
                     </a>
@@ -231,7 +231,7 @@ $filter = isset($_GET['filter']) ? $_GET['filter'] : 'minggu';
                     <i class="bi bi-people-fill fs-5"></i>
                     <span>Kelola Akun</span>
                 </a>
-                <a href="{{ route('owner.produk') }}" class="nav-link-wf">
+                <a href="{{ route('owner.barcode') }}" class="nav-link-wf">
                     <i class="bi bi-upc-scan fs-5"></i>
                     <span>Kelola Barcode</span>
                 </a>

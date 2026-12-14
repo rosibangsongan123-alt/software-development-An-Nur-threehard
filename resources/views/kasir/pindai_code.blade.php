@@ -117,9 +117,7 @@
                         <strong id="hasilHarga" class="fs-5 text-dark"></strong>
                         <span id="hasilStok" class="badge bg-light text-dark px-2 py-1 small"></span>
                     </div>
-                    <button id="btnMasukkan" class="btn wf-btn-dark w-100 py-2 fw-bold text-white shadow-sm rounded-pill">
-                        <i class="bi bi-cart-plus me-2"></i> Masukkan ke Keranjang
-                    </button>
+
                 </div>
                 <div id="alertScan" class="alert alert-danger mt-3 d-none"></div>
             </div>
@@ -156,7 +154,8 @@
         sembunyikanHasil();
 
         try {
-            const respons = await fetch('/api/products/barcode/' + encodeURIComponent(kode.trim()), {
+            const kodeBersih = kode.trim().replace(/^SKU:/i, '');
+            const respons = await fetch('/api/products/barcode/' + encodeURIComponent(kodeBersih), {
                 headers: {
                     'Authorization': 'Bearer ' + TOKEN,
                     'Accept': 'application/json',
@@ -179,30 +178,23 @@
             document.getElementById('hasilHarga').textContent = 'Rp ' + Number(v.price || 0).toLocaleString('id-ID');
             document.getElementById('hasilStok').textContent = 'Stok tersedia: ' + (v.stock ?? 0);
 
-            const tombol = document.getElementById('btnMasukkan');
-            tombol.onclick = function () {
-                const keranjang = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
-
-                // Produk yang sama discan 2x/3x -> tambah jumlah, bukan baris baru,
-                // supaya halaman pembayaran tidak menampilkan item kembar.
-                const sudah = keranjang.find(function (item) { return item.variant_id === v.id; });
-
-                if (sudah) {
-                    sudah.qty = (sudah.qty || 1) + 1;
-                } else {
-                    keranjang.push({
-                        product_id: data.product.id,
-                        variant_id: v.id,
-                        sku: v.sku,
-                        name: data.product.name + ' (' + (v.size || '-') + ' / ' + (v.color || '-') + ')',
-                        price: Number(v.price || 0),
-                        qty: 1,
-                    });
-                }
-
-                localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
-                window.location.href = URL_PEMBAYARAN;
-            };
+            // Auto-add ke keranjang: scand langsung masuk cart + redirect pembayaran
+            const keranjang = JSON.parse(localStorage.getItem('annur_keranjang') || '[]');
+            const sudah = keranjang.find(function (item) { return item.variant_id === v.id; });
+            if (sudah) {
+                sudah.qty = (sudah.qty || 1) + 1;
+            } else {
+                keranjang.push({
+                    product_id: data.product.id,
+                    variant_id: v.id,
+                    sku: v.sku,
+                    name: data.product.name + ' (' + (v.size || '-') + ' / ' + (v.color || '-') + ')',
+                    price: Number(v.price || 0),
+                    qty: 1,
+                });
+            }
+            localStorage.setItem('annur_keranjang', JSON.stringify(keranjang));
+            window.location.href = URL_PEMBAYARAN;
             hasilBox.classList.remove('d-none');
         } catch (error) {
             tampilkanError(error.message);

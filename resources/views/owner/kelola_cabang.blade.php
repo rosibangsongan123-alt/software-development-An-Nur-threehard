@@ -184,7 +184,7 @@
                     <i class="bi bi-shop fs-5"></i>
                     <span>Kelola Cabang</span>
                 </a>
-                <a href="kelola_barcode.php" class="nav-link-wf">
+                <a href="{{ route('owner.barcode') }}" class="nav-link-wf">
                     <i class="bi bi-upc-scan fs-5"></i>
                     <span>Kelola Barcode</span>
                 </a>
